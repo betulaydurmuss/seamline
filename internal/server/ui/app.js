@@ -3,10 +3,12 @@ import { el, show } from "./dom.js";
 import { load, onchange, state, trouble } from "./state.js";
 import { files } from "./files.js";
 import { keys, merge } from "./merge.js";
+import { diff } from "./diff.js";
 
 const pages = {
   files: ["Files", files],
   merge: ["Merge", merge],
+  diff: ["Compare", diff],
 };
 const withFile = ["merge", "diff", "result"];
 
