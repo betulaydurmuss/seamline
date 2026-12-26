@@ -48,3 +48,9 @@ func TestMarkers(t *testing.T) {
 	finds(t, "x", "a\n", "b\n", "c\n", "<<<<<<< o\nb\n=======\nc\n>>>>>>> t\n", "SL301 1", "SL301 5")
 	finds(t, "x", "<<<<<<< o\n", "<<<<<<< o\n", "<<<<<<< o\nb\n", "")
 }
+
+func TestBrackets(t *testing.T) {
+	finds(t, "x", "f {\n}\n", "f {\n  a\n}\n", "f {\n  b\n}\n", "f {\n  a\n  b\n", "SL302 1 { opens")
+	finds(t, "x", "f(\n)\n", "f(\n)\n", "f(\na)\n", "f(\na)\n)\n", "SL302 3 ) closes")
+	finds(t, "x", "f(\n", "f(\n", "f(\na\n", "")
+}
