@@ -2,6 +2,8 @@ package tree
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -77,4 +79,27 @@ func TestClashes(t *testing.T) {
 	long := "one|two|three|four|five|"
 	becomes(t, "", "a=1", "a/b=1", "a~ conflict added by ours; the result has a directory of this name as well", "a/b theirs added by theirs")
 	becomes(t, "a="+long, "x="+long, "a="+long+";x=other", "x ours renamed by ours", "x~ conflict added by theirs; the result has another file of this name as well")
+}
+
+func TestDisk(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "new")
+	if err := Write(dir, files("a=1;d/e/f=2|")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, ".git"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".git", "x"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Read(dir)
+	if err != nil || len(got) != 2 || string(got["d/e/f"].Data) != "2\n" {
+		t.Error(got, err)
+	}
+	if err := Write(dir, nil); err == nil || !strings.Contains(err.Error(), "not empty") {
+		t.Error(err)
+	}
+	if _, err := Read(filepath.Join(dir, "none")); err == nil {
+		t.Error("read a directory that is not there")
+	}
 }
