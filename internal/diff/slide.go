@@ -21,7 +21,7 @@ func slide(edits []Edit, a, b []string, same func(x, y string) bool) []Edit {
 			out = append(out, e.by(e.best(a, b, up, down)))
 			continue
 		}
-		out = append(out, e)
+		out = append(out, loosen(e, a, b, least, same)...)
 	}
 	return join(out)
 }
@@ -58,6 +58,19 @@ func (e Edit) best(a, b []string, up, down int) int {
 		}
 	}
 	return by
+}
+
+// loosen parts a line that was changed from a block that was added right
+// behind it, if the block can move away. If it cannot, they stay one edit.
+func loosen(e Edit, a, b []string, least int, same func(x, y string) bool) []Edit {
+	n := min(e.A1-e.A0, e.B1-e.B0)
+	first := Edit{e.A0, e.A0 + n, e.B0, e.B0 + n}
+	block := Edit{e.A0 + n, e.A1, e.B0 + n, e.B1}
+	if block.A0 == block.A1 && block.B0 == block.B1 {
+		return []Edit{e}
+	}
+	_, down := block.reach(a, b, 0, least, same)
+	return []Edit{first, block.by(block.best(a, b, 0, down))}
 }
 
 // cut says how bad it is to cut a text before a line: in the depth of a

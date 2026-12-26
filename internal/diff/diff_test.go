@@ -117,3 +117,16 @@ func TestSlide(t *testing.T) {
 		}
 	}
 }
+
+func TestLoosen(t *testing.T) {
+	a, b := "a() {|  1|}||z", "a() {|  2|}||b() {|  3|}||z"
+	if got := fmt.Sprint(Lines(lines(a), lines(b), Options{})); got != "[{1 2 1 2} {4 4 4 8}]" {
+		t.Error(got)
+	}
+	if got := fmt.Sprint(Lines(lines(b), lines(a), Options{})); got != "[{1 2 1 2} {4 8 4 4}]" {
+		t.Error(got)
+	}
+	if got := fmt.Sprint(Lines(lines("1|x"), lines("2|3|x"), Options{})); got != "[{0 1 0 2}]" {
+		t.Error(got)
+	}
+}
