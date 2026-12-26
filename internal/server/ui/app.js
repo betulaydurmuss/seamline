@@ -2,9 +2,11 @@ import { bar } from "./bar.js";
 import { el, show } from "./dom.js";
 import { load, onchange, state, trouble } from "./state.js";
 import { files } from "./files.js";
+import { keys, merge } from "./merge.js";
 
 const pages = {
   files: ["Files", files],
+  merge: ["Merge", merge],
 };
 const withFile = ["merge", "diff", "result"];
 
@@ -36,4 +38,5 @@ async function draw() {
 
 onchange(draw);
 addEventListener("hashchange", () => { trouble(null); draw(); });
+addEventListener("keydown", (e) => { if (main.dataset.page === "merge") keys(e); });
 draw();
