@@ -57,3 +57,18 @@ func TestAddedAndRemoved(t *testing.T) {
 		"s both added by both sides",
 		"x conflict added by both sides with different content")
 }
+
+func TestRenames(t *testing.T) {
+	long := "one|two|three|four|five|"
+	items := becomes(t, "a="+long, "dir/a="+long, "a="+long+"six|", "dir/a theirs changed by theirs, renamed by ours")
+	if items[0].From != "a" || !strings.HasSuffix(string(items[0].File.Data), "six\n") {
+		t.Errorf("%+v", items[0])
+	}
+	becomes(t, "a="+long, "b="+long, "c="+long, "b conflict renamed to b by ours and to c by theirs")
+	becomes(t, "a="+long, "b="+long, "b="+long, "b both renamed by both sides")
+	becomes(t, "a="+long, "a="+long, "b="+long, "b theirs renamed by theirs")
+	becomes(t, "a="+long, "b="+long+"x|", "", "b conflict removed by theirs, renamed by ours")
+	if r := Renames(files("a=1|2|3|;x/n="+long), files("b=1|8|9|;c="+long+";y/n="+long)); len(r) != 1 || r["x/n"] != "y/n" {
+		t.Error(r)
+	}
+}

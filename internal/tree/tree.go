@@ -66,7 +66,7 @@ type merger struct {
 // Merge merges three directories.
 func Merge(base, ours, theirs Files, algorithm string) []Item {
 	m := &merger{base, ours, theirs, algorithm, nil}
-	us, them := map[string]string{}, map[string]string{}
+	us, them := Renames(base, ours), Renames(base, theirs)
 	took := map[string]bool{} // paths of the sides that belong to a file of the base
 	for _, p := range paths(base) {
 		o, t := follow(p, us, ours), follow(p, them, theirs)
