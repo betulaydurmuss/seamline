@@ -61,3 +61,28 @@ func TestThree(t *testing.T) {
 		}
 	}
 }
+
+func TestWrite(t *testing.T) {
+	base, ours, theirs := "1|2|3|4|5|", "1|x|same|o|5|", "1|x|same|t|5|"
+	names := Format{Base: "base", Ours: "ours", Theirs: "theirs"}
+	for style, want := range map[string]string{
+		Diff3: "1|<<<<<<< ours|x|same|o|^ base|2|3|4|=======|x|same|t|>>>>>>> theirs|5|",
+	} {
+		names.Style = style
+		got, open := three(base, ours, theirs).Write(names, nil)
+		if want = strings.ReplaceAll(strings.ReplaceAll(want, "|", "\n"), "^", "|||||||"); got.String() != want || open != 1 || CheckStyle(style) != nil {
+			t.Errorf("%s: %q", style, got.Lines)
+		}
+	}
+	if CheckStyle("x") == nil {
+		t.Error("took x")
+	}
+	got, open := three("a|b", "a|c", "a|d").Write(Format{Style: Diff3, Width: 3}, nil)
+	if got.String() != "a\n<<<\nc\n|||\nb\n===\nd\n>>>\n" || open != 1 {
+		t.Errorf("%q", got.String())
+	}
+	got, open = three("a|b", "a|c", "a|d").Write(Format{}, func(n int, c Chunk) ([]string, bool) { return []string{"e"}, n == 1 })
+	if got.String() != "a\ne" || open != 0 {
+		t.Errorf("%q", got.String())
+	}
+}
