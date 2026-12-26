@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/betulaydurmuss/seamline/internal/text"
 )
 
 func lines(s string) []string { return strings.Split(s, "|") }
@@ -168,5 +170,29 @@ func TestPairs(t *testing.T) {
 	}
 	if n := len(Pairs(make([]string, 300), make([]string, 200))); n != 300 {
 		t.Error(n)
+	}
+}
+
+func TestUnified(t *testing.T) {
+	for _, c := range [][3]string{
+		{"a\nb\nc\nd\n", "a\nb\nX\nd\n", "@@ -2,3 +2,3 @@\n b\n-c\n+X\n d\n"},
+		{"", "a\n", "@@ -0,0 +1 @@\n+a\n"},
+		{"a", "a\n", "@@ -1 +1 @@\n-a\n\\ No newline at end of file\n+a\n"},
+		{"a", "a\nb", "@@ -1 +1,2 @@\n-a\n\\ No newline at end of file\n+a\n+b\n\\ No newline at end of file\n"},
+		{"a\nb", "a", "@@ -1,2 +1 @@\n-a\n-b\n\\ No newline at end of file\n+a\n\\ No newline at end of file\n"},
+		{"a\nb\n", "a", "@@ -1,2 +1 @@\n-a\n-b\n+a\n\\ No newline at end of file\n"},
+		{"a\n", "a\n", ""},
+	} {
+		a, b := text.Of(c[0]), text.Of(c[1])
+		want := c[2]
+		if want != "" {
+			want = "--- old\n+++ new\n" + want
+		}
+		if got := Unified("old", "new", a, b, Lines(a.Lines, b.Lines, Options{}), 1); got != want {
+			t.Errorf("%q: %s", c[:2], got)
+		}
+	}
+	if hs := Hunks([]Edit{{5, 6, 5, 6}, {9, 9, 9, 10}, {20, 21, 21, 21}}, 30, 2); len(hs) != 2 || hs[0].Edit != (Edit{3, 11, 3, 12}) || hs[1].Edit != (Edit{18, 23, 19, 23}) {
+		t.Error(hs)
 	}
 }
