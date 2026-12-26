@@ -85,6 +85,12 @@ func TestAuto(t *testing.T) {
 	answers(t, s, "/api/redo", `{}`, 422, "nothing to redo")
 }
 
+func TestSave(t *testing.T) {
+	s := start(Options{})
+	answers(t, s, "/api/save", `{"path":"size.txt"}`, 422, "no place to write")
+	answers(t, s, "/api/save", `{}`, 200, `"saved":0`)
+}
+
 func TestGuard(t *testing.T) {
 	open, locked := start(Options{}), start(Options{Token: "secret"})
 	for _, x := range []struct {

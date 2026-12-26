@@ -117,3 +117,21 @@ func (s *Server) undo(w http.ResponseWriter, _ *http.Request) {
 func (s *Server) redo(w http.ResponseWriter, _ *http.Request) {
 	answer(w, struct{}{}, s.opt.Session.Redo())
 }
+
+// save writes one file or, without a path, all that are settled.
+func (s *Server) save(w http.ResponseWriter, r *http.Request) {
+	var q struct{ Path string }
+	if !body(w, r, &q) {
+		return
+	}
+	n, err := 1, error(nil)
+	if q.Path == "" {
+		n, err = s.opt.Session.SaveAll()
+	} else {
+		err = s.opt.Session.Save(q.Path)
+	}
+	if err == nil {
+		s.opt.Log.Info("saved", "files", n, "path", q.Path)
+	}
+	answer(w, map[string]int{"saved": n}, err)
+}
