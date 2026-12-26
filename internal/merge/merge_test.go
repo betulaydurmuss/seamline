@@ -169,3 +169,15 @@ func TestParseMistakes(t *testing.T) {
 		t.Error("lines that are no markers", err)
 	}
 }
+
+func FuzzMerge(f *testing.F) {
+	f.Add("a\nb\nc", "a\nx\nc", "a\ny\nc\nd")
+	f.Fuzz(func(t *testing.T, a, b, c string) {
+		m := Three(text.Of(a), text.Of(b), text.Of(c), "")
+		whole(t, m)
+		for _, style := range Styles {
+			file, _ := m.Write(Format{Style: style}, nil)
+			_, _, _ = Parse(file, 0)
+		}
+	})
+}
