@@ -130,3 +130,29 @@ func TestLoosen(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+func TestInside(t *testing.T) {
+	write := func(ps []Part) string {
+		var b strings.Builder
+		for _, p := range ps {
+			if p.Changed {
+				b.WriteString("[" + p.Text + "]")
+			} else {
+				b.WriteString(p.Text)
+			}
+		}
+		return b.String()
+	}
+	for _, c := range [][4]string{
+		{"x := max(a, b)", "x := min(a, b, c)", "x := [max](a, b)", "x := [min](a, b[, c])"},
+		{"", "a", "", "[a]"},
+		{"v 1.4.0.", "v 1.5.0.", "v [1.4.0].", "v [1.5.0]."},
+		{"alpha", "omega = 12", "[alpha]", "[omega = 12]"},
+		{"é1  é2", "é1 é2", "é1[  ]é2", "é1[ ]é2"},
+	} {
+		old, now := Inside(c[0], c[1])
+		if write(old) != c[2] || write(now) != c[3] {
+			t.Errorf("%q: %s %s", c, write(old), write(now))
+		}
+	}
+}
