@@ -67,3 +67,15 @@ func TestFixCommand(t *testing.T) {
 		t.Errorf("%q", data)
 	}
 }
+
+func TestDiffCommand(t *testing.T) {
+	place(t, size)
+	try(t, []use{
+		{"diff base ours", 1, "--- base\n+++ ours\n@@ -1,3 +1,3 @@\n a\n-w = 1\n+w = 2\n h = 1\n"},
+		{"diff base base", 0, ""},
+		{"diff base ours -format side -columns 60", 1, "|     2 w = 2"},
+		{"diff base ours -space x", 1, "space"},
+		{"diff base ours -algorithm x", 2, "algorithm"},
+		{"diff base", 1, "give two files"},
+	})
+}
