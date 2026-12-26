@@ -54,3 +54,9 @@ func TestBrackets(t *testing.T) {
 	finds(t, "x", "f(\n)\n", "f(\n)\n", "f(\na)\n", "f(\na)\n)\n", "SL302 3 ) closes")
 	finds(t, "x", "f(\n", "f(\n", "f(\na\n", "")
 }
+
+func TestTwice(t *testing.T) {
+	add := "func helper(name string) {}\n"
+	finds(t, "x", "1\n2\n3\n4\n", add+"1\n2\n3\n4\n", "1\n2\n3\n4\n"+add, "", "SL303 6 this line")
+	finds(t, "x", "1\n2\n3\n4\n", "ok\n1\n2\n3\n4\n", "1\n2\n3\n4\nok\n", "")
+}
