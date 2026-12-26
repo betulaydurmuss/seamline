@@ -61,6 +61,29 @@ func TestPick(t *testing.T) {
 	}
 }
 
+func TestUndo(t *testing.T) {
+	s := start()
+	if s.Undo() == nil || s.Redo() == nil {
+		t.Error("there is nothing to undo")
+	}
+	_ = s.Pick("a.txt", 1, Pick{Take: Ours})
+	_ = s.Pick("a.txt", 1, Pick{Take: Theirs})
+	if err := s.Undo(); err != nil || !strings.HasPrefix(result(t, s, "a.txt"), "1\no\n") {
+		t.Error("undo", err)
+	}
+	if err := s.Redo(); err != nil || !strings.HasPrefix(result(t, s, "a.txt"), "1\nt\n") {
+		t.Error("redo", err)
+	}
+	_ = s.Undo()
+	_ = s.Pick("a.txt", 1, Pick{Take: Base})
+	if s.Redo() == nil {
+		t.Error("a new decision ends the way forward")
+	}
+	if log := s.Log(); len(log) != 2 || log[1] != (Entry{"a.txt", 1, Base, ""}) {
+		t.Error(log)
+	}
+}
+
 func TestRule(t *testing.T) {
 	s := New("", Names{}, []*File{file("a", "w = 1\nh = 1\n", "w = 2\nh = 1\n", "w = 1\nh = 2\n")})
 	if err := s.Pick("a", 0, Pick{Take: Rule, Rule: "SL112", Lines: []string{"other"}}); err != nil || result(t, s, "a") != "w = 2\nh = 2\n" {
