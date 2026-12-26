@@ -52,6 +52,7 @@ func New(opt Options) *Server {
 	s.mux.Handle("POST /api/undo", s.guard(s.undo))
 	s.mux.Handle("POST /api/redo", s.guard(s.redo))
 	s.mux.Handle("POST /api/save", s.guard(s.save))
+	s.mux.Handle("POST /api/paste", s.guard(s.paste))
 	s.mux.Handle("GET /", uiHandler())
 	return s
 }

@@ -91,6 +91,16 @@ func TestSave(t *testing.T) {
 	answers(t, s, "/api/save", `{}`, 200, `"saved":0`)
 }
 
+func TestPaste(t *testing.T) {
+	s := start(Options{})
+	answers(t, s, "/api/paste", `{"base":"a","ours":"b","theirs":"c"}`, 200, `"path":"pasted.txt"`)
+	answers(t, s, "/api/file?path=pasted.txt", "", 200, `"seam":"c"`)
+	answers(t, s, "/api/paste", `{"name":"x","marked":"<<<<<<< o\na\n=======\nb\n>>>>>>> t\n"}`, 200, `"path":"x"`)
+	answers(t, s, "/api/file?path=x", "", 200, `"blind":true`)
+	answers(t, s, "/api/paste", `{"marked":"<<<<<<< o\n"}`, 422, "never closed")
+	answers(t, s, "/api/paste", `{"base":"\u0000"}`, 422, "not text")
+}
+
 func TestGuard(t *testing.T) {
 	open, locked := start(Options{}), start(Options{Token: "secret"})
 	for _, x := range []struct {

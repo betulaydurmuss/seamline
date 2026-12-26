@@ -4,12 +4,15 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/betulaydurmuss/seamline/internal/check"
 	"github.com/betulaydurmuss/seamline/internal/diff"
+	"github.com/betulaydurmuss/seamline/internal/merge"
 	"github.com/betulaydurmuss/seamline/internal/resolve"
 	"github.com/betulaydurmuss/seamline/internal/session"
+	"github.com/betulaydurmuss/seamline/internal/text"
 )
 
 const maxBody = 4 << 20
@@ -134,4 +137,32 @@ func (s *Server) save(w http.ResponseWriter, r *http.Request) {
 		s.opt.Log.Info("saved", "files", n, "path", q.Path)
 	}
 	answer(w, map[string]int{"saved": n}, err)
+}
+
+// paste adds a file to the session: three versions, or one text with
+// conflicts in it.
+func (s *Server) paste(w http.ResponseWriter, r *http.Request) {
+	var q struct{ Name, Base, Ours, Theirs, Marked string }
+	if !body(w, r, &q) {
+		return
+	}
+	if q.Name == "" {
+		q.Name = "pasted.txt"
+	}
+	f := &session.File{Path: q.Name, Note: "pasted"}
+	if q.Marked != "" {
+		m, _, err := merge.Parse(text.Of(q.Marked), 0)
+		if err != nil {
+			answer(w, nil, err)
+			return
+		}
+		f.Merge = m
+	} else {
+		if slices.ContainsFunc([]string{q.Base, q.Ours, q.Theirs}, func(s string) bool { _, err := text.Read([]byte(s)); return err != nil }) {
+			answer(w, nil, text.ErrBinary)
+			return
+		}
+		f.Merge = merge.Three(text.Of(q.Base), text.Of(q.Ours), text.Of(q.Theirs), "")
+	}
+	answer(w, map[string]string{"path": q.Name}, s.opt.Session.Add(f))
 }
