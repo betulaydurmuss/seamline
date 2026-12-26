@@ -139,3 +139,17 @@ func TestLists(t *testing.T) {
 	not(t, "SL122", "a: 1,", "a: 2,|b: 1,", "c: 1,")
 	not(t, "SL122", "/bin", "/bin|/out", "/bin|/dist")
 }
+
+func TestVersions(t *testing.T) {
+	if r, s := settle(t, "", "v1.9", "v1.10", "v1.9.1"); r != "SL131" || s != "v1.10" {
+		t.Error(r, s)
+	}
+	if r, s := settle(t, "", "v1.9|two", "v1.10|two", "v1.9.1|three"); r != "SL131" || s != "v1.10|three" {
+		t.Error(r, s)
+	}
+	not(t, "SL131", "v1.9", "v1.8", "v1.10")
+	not(t, "SL131", "a 1.0", "a 1.1", "b 1.2")
+	if order("1.2", "1.2.0") != 0 || order("2.0", "10.0") >= 0 {
+		t.Error("the order of versions")
+	}
+}
