@@ -9,6 +9,7 @@ import (
 
 	"github.com/betulaydurmuss/seamline/internal/diff"
 	"github.com/betulaydurmuss/seamline/internal/merge"
+	"github.com/betulaydurmuss/seamline/internal/repo"
 	"github.com/betulaydurmuss/seamline/internal/resolve"
 	"github.com/betulaydurmuss/seamline/internal/text"
 	"github.com/betulaydurmuss/seamline/internal/tree"
@@ -241,5 +242,27 @@ func TestFromTree(t *testing.T) {
 	fs := FromTree(tree.Merge(of("1"), of("2"), of("3"), ""))
 	if len(fs) != 2 || fs[0].Merge == nil || fs[1].Versions == nil {
 		t.Errorf("%+v", fs)
+	}
+}
+
+func TestFromRepo(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "a"), []byte("<<<<<<<\r\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := FromRepo(&repo.Repo{Root: dir, Doing: "rebase", Ours: "x", Theirs: "y", Entries: []repo.Entry{
+		{Path: "a", Ours: []byte("1\n"), Theirs: []byte("2\n")},
+		{Path: "b", Base: []byte("1\n"), Theirs: []byte("2\n")},
+		{Path: "c", Base: []byte("1\n"), Ours: []byte("\x00"), Theirs: []byte("2\n")},
+	}}, "")
+	if err != nil || s.Hint == "" || s.files[0].Note != "added by both sides" || s.files[1].Note != "removed by ours, changed by theirs" || s.files[2].Merge != nil {
+		t.Fatalf("%+v %v", s, err)
+	}
+	_ = s.Pick("a", 0, Pick{Take: Theirs})
+	if n, err := s.SaveAll(); n != 1 || err != nil {
+		t.Error(n, err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "a")); string(got) != "2\r\n" {
+		t.Errorf("%q does not end as the file on the disk did", got)
 	}
 }
