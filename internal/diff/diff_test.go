@@ -101,3 +101,19 @@ func TestSpace(t *testing.T) {
 		t.Error("took x")
 	}
 }
+
+func TestSlide(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want Edit
+	}{
+		{"a() {|}||c() {|}", "a() {|}||b() {|}||c() {|}", Edit{3, 3, 3, 6}},
+		{"a() {|}||b() {|}||c() {|}", "a() {|}||c() {|}", Edit{3, 6, 3, 3}},
+		{"if x {|  a|}|z", "if x {|  a|}|if y {|  a|}|z", Edit{3, 3, 3, 6}},
+		{"x|x", "x|x|x", Edit{0, 0, 0, 1}},
+	} {
+		if got := Lines(lines(c.a), lines(c.b), Options{}); len(got) != 1 || got[0] != c.want {
+			t.Errorf("%s: %v", c.b, got)
+		}
+	}
+}

@@ -43,7 +43,7 @@ type Options struct {
 // Lines compares two texts. The edits are in order and do not touch.
 func Lines(a, b []string, opt Options) []Edit {
 	edits := compare(numbers(a, b, opt), opt.Algorithm)
-	return edits
+	return slide(edits, a, b, func(x, y string) bool { return key(x, opt.Space) == key(y, opt.Space) })
 }
 
 // pair is two texts as numbers, equal for equal lines, and what is known to
