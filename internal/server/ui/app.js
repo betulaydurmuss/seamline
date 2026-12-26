@@ -6,6 +6,7 @@ import { keys, merge } from "./merge.js";
 import { diff } from "./diff.js";
 import { result } from "./result.js";
 import { log } from "./log.js";
+import { tryout } from "./try.js";
 
 const pages = {
   files: ["Files", files],
@@ -13,6 +14,7 @@ const pages = {
   diff: ["Compare", diff],
   result: ["Result", result],
   log: ["Log", log],
+  try: ["Try", tryout],
 };
 const withFile = ["merge", "diff", "result"];
 
