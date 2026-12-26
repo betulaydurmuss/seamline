@@ -2,6 +2,7 @@ package resolve
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -151,5 +152,29 @@ func TestVersions(t *testing.T) {
 	not(t, "SL131", "a 1.0", "a 1.1", "b 1.2")
 	if order("1.2", "1.2.0") != 0 || order("2.0", "10.0") >= 0 {
 		t.Error("the order of versions")
+	}
+}
+
+func TestHints(t *testing.T) {
+	hints := func(name, base, ours, theirs string) []string {
+		m := three(base, ours, theirs)
+		var out []string
+		for _, n := range m.Conflicts() {
+			for _, h := range Hints(Of(m, n, name)) {
+				out = append(out, h.Rule+" "+h.Text)
+			}
+		}
+		return out
+	}
+	block := "first line\nsecond line\n"
+	got := hints("", "a\n"+block+"b\nc\nd\n", "a\nb\nc\nd\n"+block, "a\nfirst line\nsecond row\nb\nc\nd\n")
+	if len(got) == 0 || !strings.HasPrefix(got[0], "SL202 Ours moved these lines to line 5.") {
+		t.Error(got)
+	}
+	if got := hints("go.sum", "a\n", "", "b\n"); len(got) != 2 || !strings.HasPrefix(got[0], "SL201") || !strings.HasPrefix(got[1], "SL203 Ours removed") {
+		t.Error(got)
+	}
+	if got := hints("", "a\n", "b\n", ""); !slices.ContainsFunc(got, func(s string) bool { return strings.HasPrefix(s, "SL203 Theirs removed") }) {
+		t.Error(got)
 	}
 }
