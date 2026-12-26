@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -73,6 +74,52 @@ func TestDriverCommand(t *testing.T) {
 	try(t, []use{{"driver -name dir/f -auto likely ours base theirs", 0, "seamline: dir/f:2: SL112 The changes"}})
 	holds(t, "ours", "a\nw = 2\nh = 2\n")
 	try(t, []use{{"driver ours base", 1, "give three files"}, {"setup", 0, "merge.seamline.driver"}})
+}
+
+// TestGit lets git call the driver as setup says.
+func TestGit(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("there is no git")
+	}
+	source, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	place(t, map[string]string{"f.txt": "a\nw = 1\nb\n", ".gitattributes": "* merge=seamline\n"})
+	exe := filepath.ToSlash(filepath.Join(t.TempDir(), "seamline.exe"))
+	if out, err := exec.Command("go", "build", "-C", source, "-o", exe, ".").CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	_, driver, _ := strings.Cut(setup, `merge.seamline.driver "seamline`)
+	driver, _, _ = strings.Cut(driver, `"`)
+	git := func(args ...string) string {
+		t.Helper()
+		args = append([]string{"-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"}, args...)
+		out, err := exec.Command("git", args...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v: %v %s", args, err, out)
+		}
+		return string(out)
+	}
+	write := func(s string) {
+		if err := os.WriteFile("f.txt", []byte(s), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	git("init", "-q", "-b", "main")
+	git("config", "merge.seamline.driver", "'"+exe+"'"+driver)
+	git("add", ".")
+	git("commit", "-qm", "base")
+	git("checkout", "-qb", "topic")
+	write("a\nw = 2  \nb\n")
+	git("commit", "-qam", "topic")
+	git("checkout", "-q", "main")
+	write("a\nw = 2\nb\n")
+	git("commit", "-qam", "main")
+	if out := git("merge", "-q", "--no-edit", "topic"); !strings.Contains(out, "seamline: f.txt:2: SL101") {
+		t.Error(out)
+	}
+	holds(t, "f.txt", "a\nw = 2\nb\n")
 }
 
 func TestDiffCommand(t *testing.T) {
