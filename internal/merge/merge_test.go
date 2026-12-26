@@ -1,0 +1,63 @@
+package merge
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/betulaydurmuss/seamline/internal/text"
+)
+
+func three(base, ours, theirs string) *Merge {
+	of := func(s string) text.Text { return text.Of(strings.ReplaceAll(s, "|", "\n")) }
+	return Three(of(base), of(ours), of(theirs), "")
+}
+
+func kinds(m *Merge) string {
+	var out []string
+	for _, c := range m.Chunks {
+		out = append(out, string(c.Kind))
+	}
+	return strings.Join(out, " ")
+}
+
+// whole fails if the chunks do not hold each line of each version once.
+func whole(t *testing.T, m *Merge) {
+	t.Helper()
+	var at [3]int
+	for _, c := range m.Chunks {
+		for n, s := range []Span{c.Base, c.Ours, c.Theirs} {
+			if s.From != at[n] || s.To < s.From {
+				t.Fatalf("%+v", m)
+			}
+			at[n] = s.To
+		}
+		base, ours, theirs := m.Sides(c)
+		likeOurs, likeTheirs := slices.Equal(base, ours), slices.Equal(base, theirs)
+		if (c.Kind == Same || c.Kind == Theirs) && !likeOurs || (c.Kind == Same || c.Kind == Ours) && !likeTheirs {
+			t.Fatalf("%v in %+v", c, m)
+		}
+	}
+	if at != [3]int{len(m.Base.Lines), len(m.Ours.Lines), len(m.Theirs.Lines)} {
+		t.Fatalf("%v in %+v", at, m)
+	}
+}
+
+func TestThree(t *testing.T) {
+	for _, c := range [][4]string{
+		{"a|b|c|d|e|", "a|B|c|d|e|", "a|b|c|D|e|", "same ours same theirs same"},
+		{"a|b|c|", "a|x|c|", "a|x|c|", "same both same"},
+		{"a|b|c|", "a|x|c|", "a|y|c|", "same conflict same"},
+		{"a|b|", "a|", "a|b|c|", "same conflict"},
+		{"a|b|c|d|", "a|B|c|d|", "a|b|C|d|", "same conflict same"},
+		{"", "a|", "", "ours"},
+		{"a|", "a|", "", "theirs"},
+		{"", "", "", ""},
+	} {
+		m := three(c[0], c[1], c[2])
+		whole(t, m)
+		if got := kinds(m); got != c[3] {
+			t.Errorf("%q: %s", c, got)
+		}
+	}
+}
