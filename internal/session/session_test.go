@@ -216,3 +216,20 @@ func TestCompare(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestAdd(t *testing.T) {
+	s := start()
+	for range 2 {
+		f := file("pasted", "a\n", "b\n", "c\n")
+		f.Note = "pasted"
+		if err := s.Add(f); err != nil {
+			t.Error(err)
+		}
+		if err := s.Pick("pasted", 0, Pick{Take: Ours}); err != nil || len(s.Log()) != 1 {
+			t.Error("the log of the old file is gone", err, s.Log())
+		}
+	}
+	if err := s.Add(&File{Path: "a.txt", Note: "pasted"}); err == nil {
+		t.Error("took the place of a file of the merge")
+	}
+}

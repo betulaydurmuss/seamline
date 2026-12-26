@@ -250,6 +250,33 @@ func (s *Session) Result(path string) (text.Text, int, error) {
 	return t, open, nil
 }
 
+// Add puts a file into the session that was not part of it, in place of
+// one of the same name that was added before.
+func (s *Session) Add(f *File) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f.picks = map[int]Pick{}
+	for n, old := range s.files {
+		if old.Path != f.Path {
+			continue
+		}
+		if old.Note != f.Note {
+			return fmt.Errorf("the merge has a file %s already", f.Path)
+		}
+		s.files[n] = f
+		forget := func(x step) bool { return x.file == old }
+		s.done, s.undone = slices.DeleteFunc(s.done, forget), slices.DeleteFunc(s.undone, forget)
+		return nil
+	}
+	if len(s.files) >= maxFiles {
+		return errors.New("there are too many files")
+	}
+	s.files = append(s.files, f)
+	return nil
+}
+
+const maxFiles = 5000
+
 func (f *File) findings(n Names) []check.Finding {
 	if f.Merge == nil || f.open() > 0 {
 		return []check.Finding{}
