@@ -8,6 +8,7 @@ import { result } from "./result.js";
 import { log } from "./log.js";
 import { tryout } from "./try.js";
 import { rules } from "./rules.js";
+import { about } from "./about.js";
 
 const pages = {
   files: ["Files", files],
@@ -17,6 +18,7 @@ const pages = {
   log: ["Log", log],
   try: ["Try", tryout],
   rules: ["Rules", rules],
+  about: ["About", about],
 };
 const withFile = ["merge", "diff", "result"];
 
