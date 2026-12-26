@@ -15,6 +15,7 @@ import (
 
 func init() {
 	register(command{"merge", "merge two versions of a file", mergeCmd})
+	register(command{"fix", "settle conflicts in a file that has markers", fixCmd})
 }
 
 // styles adds the flags for how conflicts are written.
@@ -106,4 +107,40 @@ func left(open int) error {
 		return errFailed
 	}
 	return nil
+}
+
+func fixCmd(args []string, stdout, stderr io.Writer) error {
+	fs := newFlags("fix", stderr, "FILE")
+	write := fs.Bool("w", false, "write the result back to the file")
+	width := fs.Int("width", 7, "length of the markers")
+	level, format := fs.auto(resolve.Likely), fs.format()
+	if err := fs.read(args); err != nil {
+		return err
+	}
+	if err := fs.want(1, "a file with conflicts in it"); err != nil {
+		return err
+	}
+	t, err := readText(fs.args[0])
+	if err != nil {
+		return err
+	}
+	m, names, err := merge.Parse(t, *width)
+	if err != nil {
+		return fmt.Errorf("%s: %w", fs.args[0], err)
+	}
+	name := base(fs.args[0])
+	answers := resolve.Solve(m, name, *level)
+	f := merge.Format{Style: merge.Diff3, Width: *width, Base: names.Base, Ours: names.Ours, Theirs: names.Theirs}
+	result, open := m.Write(f, resolve.Decide(answers))
+	path := ""
+	if *write {
+		path = fs.args[0]
+	}
+	if err := put(result, path, stdout); err != nil {
+		return err
+	}
+	if err := report.Merge(stderr, *format, report.Tell(name, m, answers)); err != nil {
+		return err
+	}
+	return left(open)
 }

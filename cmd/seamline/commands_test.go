@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -45,4 +46,24 @@ func TestMergeCommand(t *testing.T) {
 		{"merge -auto ask", 2, "not none, sure or likely"},
 	})
 	holds(t, "out", "a\nw = 2\nh = 2\n")
+}
+
+func TestFixCommand(t *testing.T) {
+	place(t, map[string]string{
+		"a":   "<<<<<<< o\nw = 2\nh = 1\n||||||| b\nw = 1\nh = 1\n=======\nw = 1\nh = 2\n>>>>>>> t\nx\n<<<<<<< o\n1\n=======\n2\n>>>>>>> t\n",
+		"bad": "<<<<<<< o\n",
+	})
+	try(t, []use{
+		{"fix a", 1, "w = 2\nh = 2\nx\n<<<<<<< o\n1\n=======\n2\n>>>>>>> t\n"},
+		{"fix a -w -auto none", 1, "Conflicts left: 2"},
+		{"fix bad", 1, "bad: line 1: this conflict is never closed"},
+		{"fix", 1, "a file with conflicts"},
+	})
+	if data, _ := os.ReadFile("a"); !strings.HasPrefix(string(data), "<<<<<<< o\nw = 2\n") {
+		t.Errorf("%q", data)
+	}
+	try(t, []use{{"fix a -w", 1, "SL112"}})
+	if data, _ := os.ReadFile("a"); !strings.HasPrefix(string(data), "w = 2\nh = 2\n") {
+		t.Errorf("%q", data)
+	}
 }
