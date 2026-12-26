@@ -85,6 +85,7 @@ func Merge(base, ours, theirs Files, algorithm string) []Item {
 		}
 	}
 	slices.SortStableFunc(m.out, func(a, b Item) int { return cmp.Compare(a.Path, b.Path) })
+	clashes(m.out)
 	return m.out
 }
 
@@ -220,4 +221,37 @@ func (m *merger) added(p string, both bool) {
 		}
 	}
 	m.put(i)
+}
+
+// clashes finds files that want the same place.
+func clashes(items []Item) {
+	dirs, files := map[string]bool{}, map[string]int{}
+	for _, i := range items {
+		if !i.Gone {
+			for at, r := range i.Path {
+				if r == '/' {
+					dirs[i.Path[:at]] = true
+				}
+			}
+		}
+	}
+	for n := range items {
+		i := &items[n]
+		if i.Gone {
+			continue
+		}
+		switch {
+		case dirs[i.Path]:
+			i.Status, i.Note = Conflict, i.Note+"; the result has a directory of this name as well"
+		case files[i.Path] > 0:
+			i.Status, i.Note = Conflict, i.Note+"; the result has another file of this name as well"
+		default:
+			files[i.Path]++
+			continue
+		}
+		for i.From = i.Path; dirs[i.Path] || files[i.Path] > 0; {
+			i.Path += "~"
+		}
+		files[i.Path]++
+	}
 }

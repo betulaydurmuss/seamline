@@ -72,3 +72,9 @@ func TestRenames(t *testing.T) {
 		t.Error(r)
 	}
 }
+
+func TestClashes(t *testing.T) {
+	long := "one|two|three|four|five|"
+	becomes(t, "", "a=1", "a/b=1", "a~ conflict added by ours; the result has a directory of this name as well", "a/b theirs added by theirs")
+	becomes(t, "a="+long, "x="+long, "a="+long+";x=other", "x ours renamed by ours", "x~ conflict added by theirs; the result has another file of this name as well")
+}
