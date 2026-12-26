@@ -233,3 +233,13 @@ func TestAdd(t *testing.T) {
 		t.Error("took the place of a file of the merge")
 	}
 }
+
+func TestFromTree(t *testing.T) {
+	of := func(s string) tree.Files {
+		return tree.Files{"same": {Data: []byte("x\n")}, "a": {Data: []byte(s + "\n")}, "b": {Data: []byte("\x00" + s)}}
+	}
+	fs := FromTree(tree.Merge(of("1"), of("2"), of("3"), ""))
+	if len(fs) != 2 || fs[0].Merge == nil || fs[1].Versions == nil {
+		t.Errorf("%+v", fs)
+	}
+}
