@@ -1,0 +1,74 @@
+package resolve
+
+import (
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/betulaydurmuss/seamline/internal/merge"
+	"github.com/betulaydurmuss/seamline/internal/text"
+)
+
+func three(base, ours, theirs string) *merge.Merge {
+	return merge.Three(text.Of(base), text.Of(ours), text.Of(theirs), "")
+}
+
+// settle returns the first answer to the only conflict of a file; | parts
+// the lines.
+func settle(t *testing.T, name, base, ours, theirs string) (rule, result string) {
+	t.Helper()
+	of := func(s string) string { return strings.ReplaceAll(s, "|", "\n") }
+	m := three(of(base), of(ours), of(theirs))
+	at := m.Conflicts()
+	if len(at) != 1 {
+		t.Fatalf("%q %q %q: %d conflicts", base, ours, theirs, len(at))
+	}
+	as := Offers(Of(m, at[0], name))
+	if len(as) == 0 {
+		return "", ""
+	}
+	return as[0].Rule, strings.Join(as[0].Lines, "|")
+}
+
+// not fails if a rule has an answer.
+func not(t *testing.T, rule, base, ours, theirs string) {
+	t.Helper()
+	if got, lines := settle(t, "", base, ours, theirs); got == rule {
+		t.Errorf("%q %q %q: %s says %q", base, ours, theirs, got, lines)
+	}
+}
+
+func TestExamples(t *testing.T) {
+	ids := regexp.MustCompile(`^SL1\d\d$`)
+	for _, r := range Rules() {
+		x := r.Example
+		m := three(x.Base, x.Ours, x.Theirs)
+		got := Solve(m, "", Ask)
+		out, open := m.Write(merge.Format{}, Decide(got))
+		if open != 0 || out.String() != x.Result {
+			t.Errorf("%s: %q, %d open", r.ID, out.String(), open)
+		}
+		for _, a := range got {
+			if a.Rule != r.ID {
+				t.Errorf("%s: %s was first", r.ID, a.Rule)
+			}
+		}
+		if len(Solve(m, "", r.Level-1)) != 0 {
+			t.Errorf("%s: went further than allowed", r.ID)
+		}
+		if !ids.MatchString(r.ID) || r.Why == "" || r.Title == "" {
+			t.Errorf("%+v", r)
+		}
+	}
+}
+
+func TestLevels(t *testing.T) {
+	for s, want := range map[string]Level{"none": Never, "sure": Sure, "likely": Likely} {
+		if l, err := ParseLevel(s); err != nil || l != want || l.String() != s {
+			t.Error(s, l, err)
+		}
+	}
+	if _, err := ParseLevel("ask"); err == nil {
+		t.Error("took ask")
+	}
+}
