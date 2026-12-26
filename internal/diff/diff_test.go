@@ -156,3 +156,17 @@ func TestInside(t *testing.T) {
 		}
 	}
 }
+
+func TestPairs(t *testing.T) {
+	a := lines("return first(a)|x = 1")
+	b := lines("new|return first(b)|y|z|x = 2")
+	if got := fmt.Sprint(Pairs(a, b)); got != "[[-1 0] [0 1] [-1 2] [-1 3] [1 4]]" {
+		t.Error(got)
+	}
+	if got := fmt.Sprint(Pairs(lines("a|b"), lines("c"))); got != "[[0 0] [1 -1]]" {
+		t.Error(got)
+	}
+	if n := len(Pairs(make([]string, 300), make([]string, 200))); n != 300 {
+		t.Error(n)
+	}
+}
