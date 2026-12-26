@@ -1,6 +1,7 @@
 package merge
 
 import (
+	"math/rand/v2"
 	"slices"
 	"strings"
 	"testing"
@@ -58,6 +59,33 @@ func TestThree(t *testing.T) {
 		whole(t, m)
 		if got := kinds(m); got != c[3] {
 			t.Errorf("%q: %s", c, got)
+		}
+	}
+}
+
+func TestLaws(t *testing.T) {
+	r := rand.New(rand.NewPCG(5, 6))
+	noise := func() text.Text {
+		var b strings.Builder
+		for range r.IntN(14) {
+			b.WriteString(string(rune('a'+r.IntN(5))) + "\n")
+		}
+		return text.Of(b.String())
+	}
+	swap := map[Kind]Kind{Ours: Theirs, Theirs: Ours, Same: Same, Both: Both, Conflict: Conflict}
+	for range 3000 {
+		a, b, c := noise(), noise(), noise()
+		m := Three(a, b, c, "")
+		whole(t, m)
+		for n, k := range Three(a, c, b, "").Chunks {
+			if swap[k.Kind] != m.Chunks[n].Kind || k.Ours != m.Chunks[n].Theirs {
+				t.Fatalf("%q %q %q is not the same the other way round", a.Lines, b.Lines, c.Lines)
+			}
+		}
+		for _, m := range []*Merge{Three(a, b, a, ""), Three(a, a, b, ""), Three(a, b, b, "")} {
+			if got, open := m.Write(Format{}, nil); open != 0 || got.String() != b.String() {
+				t.Fatalf("%q %q: %q", a.Lines, b.Lines, got.Lines)
+			}
 		}
 	}
 }
