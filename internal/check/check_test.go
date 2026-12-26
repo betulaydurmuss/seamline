@@ -60,3 +60,8 @@ func TestTwice(t *testing.T) {
 	finds(t, "x", "1\n2\n3\n4\n", add+"1\n2\n3\n4\n", "1\n2\n3\n4\n"+add, "", "SL303 6 this line")
 	finds(t, "x", "1\n2\n3\n4\n", "ok\n1\n2\n3\n4\n", "1\n2\n3\n4\nok\n", "")
 }
+
+func TestGone(t *testing.T) {
+	finds(t, "x", "run(count)\n1\n2\n3\n", "run(total)\n1\n2\n3\n", "run(count)\n1\n2\n3\nprint(count)\n", "", "SL304 5 theirs uses count here, which ours took out")
+	finds(t, "x", "run(count)\n1\n2\n3\n", "run(count)\n1\n2\n3\nprint(count)\n", "run()\n1\n2\n3\n", "", "SL304 5 ours uses count")
+}

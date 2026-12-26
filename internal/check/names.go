@@ -3,6 +3,8 @@ package check
 import (
 	"fmt"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/betulaydurmuss/seamline/internal/diff"
 )
@@ -10,6 +12,7 @@ import (
 func init() {
 	note(Note{ID: "SL302", Title: "A bracket has no partner", Why: "On both sides the brackets of the file add up, in the result they do not. A line that closes a block was probably merged away or is there twice.", find: brackets})
 	note(Note{ID: "SL303", Title: "A line is there more often than on either side", Why: "Both sides added the same line at different places. If it defines something, it does so twice now.", find: twice})
+	note(Note{ID: "SL304", Title: "A name is used that one side took away", Why: "One side removed or renamed something everywhere, and the other side uses it in lines of its own.", find: gone})
 }
 
 const opening, closing = "([{", ")]}"
@@ -92,6 +95,41 @@ func twice(f *file) []Finding {
 				continue
 			}
 			out = append(out, Finding{Line: i + 1, Text: "this line is here once more than on either side"})
+		}
+	}
+	return out
+}
+
+func words(lines []string) map[string]int {
+	n := map[string]int{}
+	for _, l := range lines {
+		for _, w := range diff.Words(l) {
+			if r, _ := utf8.DecodeRuneInString(w); len(w) > 2 && (r == '_' || unicode.IsLetter(r)) {
+				n[w]++
+			}
+		}
+	}
+	return n
+}
+
+func gone(f *file) []Finding {
+	base, ours, theirs := words(f.Base.Lines), words(f.Ours.Lines), words(f.Theirs.Lines)
+	var out []Finding
+	told := map[string]bool{}
+	for i, l := range f.result.Lines {
+		for _, w := range diff.Words(l) {
+			if base[w] == 0 || told[w] {
+				continue
+			}
+			side, other := "ours", "theirs"
+			if theirs[w] == 0 {
+				side, other = other, side
+			}
+			if ours[w] > 0 && theirs[w] > 0 {
+				continue
+			}
+			told[w] = true
+			out = append(out, Finding{Line: i + 1, Text: fmt.Sprintf("%s uses %s here, which %s took out of the file", other, w, side)})
 		}
 	}
 	return out
