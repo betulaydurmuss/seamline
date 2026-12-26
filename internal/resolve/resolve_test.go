@@ -96,3 +96,15 @@ func TestBeside(t *testing.T) {
 	not(t, "SL112", "a|b", "a|x|b", "a|y|b")
 	not(t, "SL112", "a|b|c", "a|x|y", "a|z|c")
 }
+
+func TestRename(t *testing.T) {
+	if r, s := settle(t, "", "f(old, old)", "f(new, new)", "f(old, old, 1)"); r != "SL113" || s != "f(new, new, 1)" {
+		t.Error(r, s)
+	}
+	if r, s := settle(t, "", "f(old)|x|y|old", "f(new)|x|y|new", "f(old, old)|x|y|old"); r != "SL113" || s != "f(new, new)" {
+		t.Error(r, s)
+	}
+	not(t, "SL113", "f(old, old)|x|old", "f(new, new)|x|old", "f(old, old, 1)|x|old") // it is still used
+	not(t, "SL113", "on(true)", "on(false)", "on(true, true)")
+	not(t, "SL113", "a + a", "b + c", "a + a + a")
+}
