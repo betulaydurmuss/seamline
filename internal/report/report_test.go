@@ -11,6 +11,7 @@ import (
 	"github.com/betulaydurmuss/seamline/internal/merge"
 	"github.com/betulaydurmuss/seamline/internal/resolve"
 	"github.com/betulaydurmuss/seamline/internal/text"
+	"github.com/betulaydurmuss/seamline/internal/tree"
 )
 
 // has writes a report and looks for texts in it.
@@ -64,4 +65,11 @@ func TestCheck(t *testing.T) {
 	has(t, JSON, write, `"line": 7`)
 	list = nil
 	has(t, Table, write, "Nothing to say")
+}
+
+func TestTree(t *testing.T) {
+	items := []tree.Item{{Path: "a", Status: tree.Same}, {Path: "c", From: "b", Status: tree.Ours, Note: "renamed by ours"}}
+	write := func(w io.Writer, f string) error { return Tree(w, f, items) }
+	has(t, Table, write, "ours    b -> c  renamed by ours", "1 file did not change")
+	has(t, JSON, write, `"from": "b"`)
 }

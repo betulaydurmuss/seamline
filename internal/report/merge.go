@@ -9,6 +9,7 @@ import (
 	"github.com/betulaydurmuss/seamline/internal/check"
 	"github.com/betulaydurmuss/seamline/internal/merge"
 	"github.com/betulaydurmuss/seamline/internal/resolve"
+	"github.com/betulaydurmuss/seamline/internal/tree"
 )
 
 // Settled is a conflict and what became of it.
@@ -127,5 +128,33 @@ func Check(w io.Writer, format string, list []check.Finding) error {
 	} else {
 		findings(&b, format, list)
 	}
+	return finish(w, &b)
+}
+
+// Tree writes the files of a merged directory. Those that did not change
+// are only counted.
+func Tree(w io.Writer, format string, items []tree.Item) error {
+	if format == JSON {
+		return writeJSON(w, items)
+	}
+	var b strings.Builder
+	var rows [][]string
+	same := 0
+	for _, i := range items {
+		if i.Status == tree.Same {
+			same++
+			continue
+		}
+		p := i.Path
+		if i.From != "" {
+			p = i.From + " -> " + i.Path
+		}
+		rows = append(rows, []string{string(i.Status), p, i.Note})
+	}
+	if len(rows) > 0 {
+		table(&b, format, []string{"status", "file", "what"}, rows)
+		b.WriteString("\n")
+	}
+	b.WriteString(plural(same, "file") + " did not change.\n")
 	return finish(w, &b)
 }
