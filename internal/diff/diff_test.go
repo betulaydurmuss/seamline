@@ -1,0 +1,68 @@
+package diff
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func lines(s string) []string { return strings.Split(s, "|") }
+
+// apply makes the new text of the old one, and fails if the edits do not
+// tell the truth.
+func apply(t *testing.T, a, b []string, edits []Edit) {
+	t.Helper()
+	i, j := 0, 0
+	for _, e := range append(slices.Clone(edits), Edit{len(a), len(a), len(b), len(b)}) {
+		if e.A0-i != e.B0-j || e.A0 < i || e.A1 < e.A0 || e.B1 < e.B0 || !slices.Equal(a[i:e.A0], b[j:e.B0]) {
+			t.Fatalf("%q %q: %v", a, b, edits)
+		}
+		i, j = e.A1, e.B1
+	}
+}
+
+func noise(r *rand.Rand, size, kinds int) []string {
+	out := make([]string, r.IntN(size))
+	for i := range out {
+		out[i] = string(rune('a' + r.IntN(kinds)))
+	}
+	return out
+}
+
+// common is the length of the longest list of lines both texts have.
+func common(a, b []string) int {
+	row := make([]int, len(b)+1)
+	for _, x := range a {
+		before := 0
+		for j, y := range b {
+			was := row[j+1]
+			if x == y {
+				row[j+1] = before + 1
+			} else {
+				row[j+1] = max(row[j+1], row[j])
+			}
+			before = was
+		}
+	}
+	return row[len(b)]
+}
+
+func TestMyers(t *testing.T) {
+	r := rand.New(rand.NewPCG(1, 2))
+	for range 3000 {
+		a, b := noise(r, 24, 5), noise(r, 24, 5)
+		edits := Lines(a, b, Options{Algorithm: Myers})
+		apply(t, a, b, edits)
+		if added, removed := Count(edits); removed != len(a)-common(a, b) || added != len(b)-common(a, b) {
+			t.Fatalf("%q %q: %v is not the shortest", a, b, edits)
+		}
+	}
+	// So many changes that the search is cut short.
+	a, b := make([]string, 6000), make([]string, 6000)
+	for i := range a {
+		a[i], b[i] = fmt.Sprint(r.IntN(3000)), fmt.Sprint(r.IntN(3000))
+	}
+	apply(t, a, b, Lines(a, b, Options{Algorithm: Myers}))
+}
