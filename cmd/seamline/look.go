@@ -7,11 +7,14 @@ import (
 	"github.com/betulaydurmuss/seamline/internal/diff"
 	"github.com/betulaydurmuss/seamline/internal/merge"
 	"github.com/betulaydurmuss/seamline/internal/report"
+	"github.com/betulaydurmuss/seamline/internal/resolve"
+	"github.com/betulaydurmuss/seamline/internal/tree"
 )
 
 func init() {
 	register(command{"diff", "compare two files", diffCmd})
 	register(command{"check", "look for what a merge broke without a conflict", checkCmd})
+	register(command{"tree", "merge two versions of a directory", treeCmd})
 }
 
 func diffCmd(args []string, stdout, stderr io.Writer) error {
@@ -68,4 +71,59 @@ func checkCmd(args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	return left(len(list))
+}
+
+func treeCmd(args []string, stdout, stderr io.Writer) error {
+	fs := newFlags("tree", stderr, "OURS BASE THEIRS")
+	out := fs.String("out", "", "write the result to this directory, which is new or empty")
+	style, algorithm, level, format := fs.styles(), fs.algorithm(), fs.auto(resolve.Sure), fs.format()
+	if err := fs.read(args); err != nil {
+		return err
+	}
+	if err := fs.want(3, "three directories: ours, base and theirs"); err != nil {
+		return err
+	}
+	items, err := readTrees(fs.args, *algorithm)
+	if err != nil {
+		return err
+	}
+	open := 0
+	files := tree.Files{}
+	for n := range items {
+		i := &items[n]
+		if i.Merge != nil {
+			t, left := i.Merge.Write(*style, resolve.Decide(resolve.Solve(i.Merge, i.Path, *level)))
+			i.File.Data = []byte(t.String())
+			if left == 0 && len(i.Merge.Conflicts()) > 0 && i.From == "" {
+				i.Status, i.Note = tree.Merged, i.Note+", settled by rules"
+			}
+		}
+		if i.Status == tree.Conflict {
+			open++
+		}
+		if !i.Gone {
+			files[i.Path] = i.File
+		}
+	}
+	if *out != "" {
+		if err := tree.Write(*out, files); err != nil {
+			return err
+		}
+	}
+	if err := report.Tree(stdout, *format, items); err != nil {
+		return err
+	}
+	return left(open)
+}
+
+// readTrees merges three directories: ours, base and theirs.
+func readTrees(dirs []string, algorithm string) ([]tree.Item, error) {
+	var t [3]tree.Files
+	for i, d := range dirs {
+		var err error
+		if t[i], err = tree.Read(d); err != nil {
+			return nil, err
+		}
+	}
+	return tree.Merge(t[1], t[0], t[2], algorithm), nil
 }

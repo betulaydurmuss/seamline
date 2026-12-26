@@ -88,3 +88,20 @@ func TestCheckCommand(t *testing.T) {
 		{"check ours base theirs", 1, "give four files"},
 	})
 }
+
+func TestTreeCommand(t *testing.T) {
+	files := map[string]string{"b/same": "1\n", "o/same": "1\n", "t/same": "1\n", "t/new/x": "1\n"}
+	for from, to := range map[string]string{"base": "b/size", "ours": "o/size", "theirs": "t/size"} {
+		files[to] = size[from]
+	}
+	place(t, files)
+	try(t, []use{
+		{"tree o b t", 1, "conflict  size"},
+		{"tree o b t -auto likely -out all", 0, "settled by rules"},
+		{"tree o b t -auto likely -out all", 1, "not empty"},
+		{"tree o b none", 1, "none"},
+		{"tree o b", 1, "three directories"},
+	})
+	holds(t, "all/size", "a\nw = 2\nh = 2\n")
+	holds(t, "all/new/x", "1\n")
+}
