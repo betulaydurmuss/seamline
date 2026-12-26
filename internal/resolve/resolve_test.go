@@ -71,6 +71,13 @@ func TestLevels(t *testing.T) {
 	if _, err := ParseLevel("ask"); err == nil {
 		t.Error("took ask")
 	}
+	m, _, err := merge.Parse(text.Of("<<<<<<< o\na\n=======\nb\n>>>>>>> t\n"), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if as := Offers(Of(m, 0, "")); len(as) != 1 || as[0].Rule != "SL123" {
+		t.Error("without a base", as)
+	}
 }
 
 func TestSpace(t *testing.T) {

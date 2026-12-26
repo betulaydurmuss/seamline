@@ -28,6 +28,23 @@ func init() {
 			return union(c, func(l string) (string, bool) { return entry(l, flat) })
 		},
 	})
+	rule(Rule{
+		ID: "SL123", Title: "Both sides put something in at the same place", Level: Ask,
+		Why:     "Both blocks are kept, ours first. Whether the order matters, and whether both are needed, is for you to say.",
+		Example: Example{"", "func a() {}\n", "func b() {}\n", "func a() {}\n\nfunc b() {}\n"},
+		solve: func(c *Conflict) ([]string, bool) {
+			if len(c.Base) > 0 || len(c.Ours) == 0 || len(c.Theirs) == 0 {
+				return nil, false
+			}
+			out := slices.Clone(c.Ours)
+			last := out[len(out)-1]
+			// Closed blocks at the edge of the text have air between them.
+			if !blank(last) && !blank(c.Theirs[0]) && diff.Letters(c.Theirs[:1]) > 0 && strings.HasSuffix(strings.TrimSpace(last), "}") && last == strings.TrimLeft(last, " \t") {
+				out = append(out, "")
+			}
+			return append(out, c.Theirs...), true
+		},
+	})
 }
 
 var importLine = regexp.MustCompile(`^\s*(import\s+[^(\s].*|from\s+\S+\s+import\s.*|#\s*include\s.*|using\s+[\w.:=\s]+;|(pub\s+)?use\s+[\w:{}*,\s]+;|require\s*\(?['"].*|const\s.*=\s*require\(.*|([\w.]+\s+)?"[\w./-]+/[\w./-]+")\s*$`)
