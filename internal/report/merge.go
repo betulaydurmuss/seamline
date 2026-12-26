@@ -158,3 +158,44 @@ func Tree(w io.Writer, format string, items []tree.Item) error {
 	b.WriteString(plural(same, "file") + " did not change.\n")
 	return finish(w, &b)
 }
+
+// Line is a rule or a check in a list.
+type Line struct {
+	ID    string `json:"id"`
+	Level string `json:"level"`
+	Title string `json:"title"`
+	Why   string `json:"why"`
+}
+
+// Lines returns the rules and the checks.
+func Lines() []Line {
+	var out []Line
+	for _, r := range resolve.Rules() {
+		out = append(out, Line{r.ID, r.Level.String(), r.Title, r.Why})
+	}
+	for _, n := range check.Notes() {
+		out = append(out, Line{n.ID, "check", n.Title, n.Why})
+	}
+	return out
+}
+
+// Rules writes them.
+func Rules(w io.Writer, format string) error {
+	if format == JSON {
+		return writeJSON(w, Lines())
+	}
+	var b strings.Builder
+	var rows [][]string
+	for _, l := range Lines() {
+		rows = append(rows, []string{l.ID, l.Level, l.Title})
+		if format == Markdown {
+			rows[len(rows)-1] = append(rows[len(rows)-1], l.Why)
+		}
+	}
+	head := []string{"rule", "level", "title"}
+	if format == Markdown {
+		head = append(head, "why")
+	}
+	table(&b, format, head, rows)
+	return finish(w, &b)
+}

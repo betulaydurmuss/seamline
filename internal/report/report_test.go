@@ -73,3 +73,9 @@ func TestTree(t *testing.T) {
 	has(t, Table, write, "ours    b -> c  renamed by ours", "1 file did not change")
 	has(t, JSON, write, `"from": "b"`)
 }
+
+func TestRules(t *testing.T) {
+	has(t, Table, Rules, "SL101  sure", "SL301  check")
+	has(t, Markdown, Rules, "| rule | level | title | why |")
+	has(t, JSON, Rules, `"why"`)
+}
