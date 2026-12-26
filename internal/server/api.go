@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/betulaydurmuss/seamline/internal/check"
 	"github.com/betulaydurmuss/seamline/internal/diff"
@@ -75,4 +76,22 @@ func (s *Server) pick(w http.ResponseWriter, r *http.Request) {
 	}
 	v, err := s.opt.Session.View(q.Path)
 	answer(w, v, err)
+}
+
+func (s *Server) diff(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	opt := diff.Options{Algorithm: q.Get("algorithm"), Space: q.Get("space")}
+	if opt.Algorithm == "" {
+		opt.Algorithm = diff.Histogram
+	}
+	context, err := strconv.Atoi(q.Get("context"))
+	if err != nil || context < 0 {
+		context = 3
+	}
+	if err := errors.Join(diff.CheckAlgorithm(opt.Algorithm), diff.CheckSpace(opt.Space)); err != nil {
+		answer(w, nil, err)
+		return
+	}
+	rows, moves, err := s.opt.Session.Compare(q.Get("path"), q.Get("from"), q.Get("to"), opt, context)
+	answer(w, map[string]any{"rows": rows, "moves": moves}, err)
 }

@@ -67,6 +67,13 @@ func TestPick(t *testing.T) {
 	answers(t, s, "/api/pick", `{"path":"`+strings.Repeat("a", maxBody)+`"}`, 413)
 }
 
+func TestDiff(t *testing.T) {
+	s := start(Options{})
+	answers(t, s, "/api/diff?path=size.txt&from=base&to=ours&context=1", "", 200, `"rows":[{"a":1`, `"changed":true`, `"moves":[]`)
+	answers(t, s, "/api/diff?path=size.txt&from=base&to=ours&algorithm=x", "", 422, "algorithm")
+	answers(t, s, "/api/diff?path=size.txt&from=x&to=ours", "", 422, "no version")
+}
+
 func TestGuard(t *testing.T) {
 	open, locked := start(Options{}), start(Options{Token: "secret"})
 	for _, x := range []struct {
