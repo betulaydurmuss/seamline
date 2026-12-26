@@ -1,0 +1,46 @@
+package resolve
+
+import (
+	"github.com/betulaydurmuss/seamline/internal/diff"
+)
+
+func init() {
+	rule(Rule{
+		ID: "SL112", Title: "The changes are beside each other", Level: Likely,
+		Why:     "Each side changed lines of its own; they only touch. Both changes are made.",
+		Example: Example{"width = 1\nheight = 1\n", "width = 2\nheight = 1\n", "width = 1\nheight = 3\n", "width = 2\nheight = 3\n"},
+		solve:   beside,
+	})
+}
+
+// beside makes the changes of both sides, unless they change the same line
+// or put lines in at the same place.
+func beside(c *Conflict) ([]string, bool) {
+	us, them := c.changes()
+	if c.Blind || len(us) == 0 || len(them) == 0 {
+		return nil, false
+	}
+	var out []string
+	at := 0
+	for len(us)+len(them) > 0 {
+		var e diff.Edit
+		side := c.Ours
+		switch {
+		case len(them) == 0 || len(us) > 0 && before(us[0], them[0]):
+			e, us = us[0], us[1:]
+		case len(us) == 0 || before(them[0], us[0]):
+			e, them, side = them[0], them[1:], c.Theirs
+		default:
+			return nil, false
+		}
+		out = append(append(out, c.Base[at:e.A0]...), side[e.B0:e.B1]...)
+		at = e.A1
+	}
+	return append(out, c.Base[at:]...), true
+}
+
+// before says that an edit is clearly in front of another.
+func before(a, b diff.Edit) bool {
+	samePlace := a.A0 == a.A1 && b.A0 == b.A1 && a.A0 == b.A0 // both put lines in
+	return a.A1 <= b.A0 && !samePlace
+}
