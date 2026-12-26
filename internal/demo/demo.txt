@@ -1,0 +1,340 @@
+-- base prices.go --
+package shop
+
+import (
+	"example.com/shop/cloth"
+	"example.com/shop/money"
+)
+
+// hemPrice is what a hem costs per metre.
+const hemPrice = 450
+
+// Quote returns the price of an order.
+func Quote(o Order) money.Amount {
+	sum := cloth.Price(o.Cloth, o.Metres)
+	sum += o.Hem * hemPrice
+	if o.Express {
+		sum += 1500
+	}
+	return round(sum)
+}
+
+// Deposit is what a customer pays in advance.
+func Deposit(o Order) money.Amount {
+	return Quote(o) / 4
+}
+
+func round(n money.Amount) money.Amount {
+	return (n + 5) / 10 * 10
+}
+-- ours prices.go --
+package shop
+
+import (
+	"example.com/shop/cloth"
+	"example.com/shop/dates"
+	"example.com/shop/money"
+)
+
+// hemPrice is what a hem costs per metre.
+const hemPrice = 450
+
+// Quote returns the price of an order.
+func Quote(o Order) money.Amount {
+	total := cloth.Price(o.Cloth, o.Metres)
+	total += o.Hem * hemPrice
+	if o.Express {
+		total += 1500
+	}
+	return round(total)
+}
+
+// Deposit is what a customer pays in advance.
+func Deposit(o Order) money.Amount {
+	return Quote(o) / 3
+}
+
+// Ready returns the day on which an order can be fetched.
+func Ready(o Order) dates.Day {
+	return o.Placed.Add(o.Days)
+}
+
+func round(n money.Amount) money.Amount {
+	return (n + 5) / 10 * 10
+}
+-- theirs prices.go --
+package shop
+
+import (
+	"example.com/shop/cloth"
+	"example.com/shop/coupon"
+	"example.com/shop/money"
+)
+
+// hemPrice is what a hem costs per metre.
+const hemPrice = 480
+
+// Quote returns the price of an order.
+func Quote(o Order) money.Amount {
+	sum := cloth.Price(o.Cloth, o.Metres)
+	sum += o.Hem * hemPrice
+	if o.Express {
+		sum += 1500 + sum/10
+	}
+	return round(sum)
+}
+
+// Deposit is what a customer pays in advance.
+func Deposit(o Order) money.Amount {
+	return Quote(o) / 5
+}
+
+// Reduce takes a coupon off a price.
+func Reduce(n money.Amount, c coupon.Coupon) money.Amount {
+	return round(n - n*c.Percent/100)
+}
+
+func round(n money.Amount) money.Amount {
+	return (n + 5) / 10 * 10
+}
+-- base shop.json --
+{
+  "name": "tailor-shop",
+  "open": ["mon", "tue", "wed", "thu", "fri"],
+  "limits": {
+    "orders": 40,
+    "metres": 25
+  },
+  "currency": "EUR"
+}
+-- ours shop.json --
+{
+  "name": "tailor-shop",
+  "open": ["mon", "tue", "wed", "thu", "fri"],
+  "vat": 20,
+  "limits": {
+    "orders": 40,
+    "metres": 30
+  },
+  "currency": "EUR"
+}
+-- theirs shop.json --
+{
+  "name": "tailor-shop",
+  "open": ["mon", "tue", "wed", "thu", "fri", "sat"],
+  "limits": {
+    "orders": 60,
+    "metres": 25
+  },
+  "vat": 20,
+  "currency": "EUR"
+}
+-- base deploy/shop.yaml --
+service: shop
+image: registry.example.com/shop:2.4.0
+replicas: 2
+env:
+  - LOG_LEVEL=info
+  - CURRENCY=EUR
+health: /healthz
+-- ours deploy/shop.yaml --
+service: shop
+image: registry.example.com/shop:2.5.0
+replicas: 2
+env:
+  - LOG_LEVEL=info
+  - CURRENCY=EUR
+  - TIMEZONE=Europe/Berlin
+health: /healthz
+-- theirs deploy/shop.yaml --
+service: shop
+image: registry.example.com/shop:2.4.1
+replicas: 3
+env:
+  - LOG_LEVEL=info
+  - CURRENCY=EUR
+  - COUPONS=on
+health: /healthz
+-- base stock.go --
+package shop
+
+// Stock counts metres of cloth.
+type Stock map[string]int
+
+// Take removes cloth from the shelf.
+func (s Stock) Take(cloth string, metres int) bool {
+	if s[cloth] < metres {
+		return false
+	}
+	s[cloth] -= metres
+	return true
+}
+
+// Has says whether there is enough.
+func (s Stock) Has(cloth string, metres int) bool {
+	return s[cloth] >= metres
+}
+
+// Total counts all cloth.
+func (s Stock) Total() int {
+	n := 0
+	for _, m := range s {
+		n += m
+	}
+	return n
+}
+-- ours stock.go --
+package shop
+
+// Stock counts metres of cloth.
+type Stock map[string]int
+
+// Take removes cloth from the shelf.
+func (s Stock) Take(cloth string, metres int) bool {
+	if s[cloth] < metres {
+		return false
+	}
+	s[cloth] -= metres
+	return true
+}
+
+// Enough says whether there is enough.
+func (s Stock) Enough(cloth string, metres int) bool {
+	return s[cloth] >= metres
+}
+
+// Total counts all cloth.
+func (s Stock) Total() int {
+	n := 0
+	for _, m := range s {
+		n += m
+	}
+	return n
+}
+-- theirs stock.go --
+package shop
+
+// Stock counts metres of cloth.
+type Stock map[string]int
+
+// Take removes cloth from the shelf.
+func (s Stock) Take(cloth string, metres int) bool {
+	if s[cloth] < metres {
+		return false
+	}
+	s[cloth] -= metres
+	return true
+}
+
+// Has says whether there is enough.
+func (s Stock) Has(cloth string, metres int) bool {
+	return s[cloth] >= metres
+}
+
+// Total counts all cloth.
+func (s Stock) Total() int {
+	n := 0
+	for _, m := range s {
+		n += m
+	}
+	return n
+}
+
+// Order lists the cloths that have to be bought.
+func (s Stock) Order(want map[string]int) []string {
+	var out []string
+	for cloth, metres := range want {
+		if !s.Has(cloth, metres) {
+			out = append(out, cloth)
+		}
+	}
+	return out
+}
+-- base README.md --
+# Tailor shop
+
+Takes orders for hems, coats and curtains.
+
+## Prices
+
+A hem costs 4.50 per metre.
+Express orders cost 15.00 more.
+
+## Opening hours
+
+Monday to Friday, 9 to 18.
+-- ours README.md --
+# Tailor shop
+
+Takes orders for hems, coats and curtains.
+
+## Prices
+
+A hem costs 4.50 per metre.
+Express orders cost 15.00 more.
+A third of the price is paid in advance.
+
+## Opening hours
+
+Monday to Friday, 9 to 18.
+Closed on public holidays.
+-- theirs README.md --
+# Tailor shop
+
+Takes orders for hems, coats and curtains.
+
+## Prices
+
+A hem costs 4.80 per metre.
+Express orders cost 15.00 and a tenth more.
+Coupons are taken off at the end.
+
+## Opening hours
+
+Monday to Saturday, 9 to 18.
+-- base .gitignore --
+/bin
+/tmp
+-- ours .gitignore --
+/bin
+/cover
+/tmp
+-- theirs .gitignore --
+/bin
+/dist
+/tmp
+-- base docs/measuring.md --
+# Measuring
+
+Lay the cloth flat on the table.
+Measure the hem on the inside.
+Add two centimetres on both sides.
+Write the length on the slip.
+-- theirs docs/measuring.md --
+# Measuring
+
+Lay the cloth flat on the table.
+Measure the hem on the inside.
+Add three centimetres on both sides.
+Write the length on the slip.
+-- ours docs/guide/measuring.md --
+# Measuring
+
+Lay the cloth flat on the table.
+Measure the hem on the inside.
+Add two centimetres on both sides.
+Write the length on the slip.
+-- base receipt.go --
+package shop
+
+// Receipt prints an order on the old printer.
+func Receipt(o Order) string {
+	return o.Name + "\n" + Quote(o).String()
+}
+-- theirs receipt.go --
+package shop
+
+// Receipt prints an order on the old printer.
+func Receipt(o Order) string {
+	return o.Name + "\n" + Quote(o).String() + "\nThank you"
+}
