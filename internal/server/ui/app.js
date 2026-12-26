@@ -5,12 +5,14 @@ import { files } from "./files.js";
 import { keys, merge } from "./merge.js";
 import { diff } from "./diff.js";
 import { result } from "./result.js";
+import { log } from "./log.js";
 
 const pages = {
   files: ["Files", files],
   merge: ["Merge", merge],
   diff: ["Compare", diff],
   result: ["Result", result],
+  log: ["Log", log],
 };
 const withFile = ["merge", "diff", "result"];
 
