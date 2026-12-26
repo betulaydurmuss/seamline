@@ -117,12 +117,30 @@ func (s *Session) Pick(path string, chunk int, p Pick) error {
 	if err := f.permits(chunk, p); err != nil {
 		return err
 	}
+	if p.Take == Rule {
+		if p, err = f.rule(chunk, p.Rule); err != nil {
+			return err
+		}
+	}
 	after := maps.Clone(f.picks)
 	if after[chunk] = p; p.Take == "" {
 		delete(after, chunk)
 	}
 	s.do(step{f, f.picks, after, []Entry{{path, chunk, p.Take, p.Rule}}})
 	return nil
+}
+
+// rule asks one rule about a conflict.
+func (f *File) rule(chunk int, id string) (Pick, error) {
+	if f.Merge.Chunks[chunk].Kind == merge.Conflict {
+		offers, _ := f.offers(chunk)
+		for _, a := range offers {
+			if a.Rule == id {
+				return Pick{Take: Rule, Rule: id, Lines: a.Lines}, nil
+			}
+		}
+	}
+	return Pick{}, fmt.Errorf("%s has nothing to say here", id)
 }
 
 func (f *File) permits(chunk int, p Pick) error {

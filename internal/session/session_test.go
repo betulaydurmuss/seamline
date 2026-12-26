@@ -60,3 +60,13 @@ func TestPick(t *testing.T) {
 		}
 	}
 }
+
+func TestRule(t *testing.T) {
+	s := New("", Names{}, []*File{file("a", "w = 1\nh = 1\n", "w = 2\nh = 1\n", "w = 1\nh = 2\n")})
+	if err := s.Pick("a", 0, Pick{Take: Rule, Rule: "SL112", Lines: []string{"other"}}); err != nil || result(t, s, "a") != "w = 2\nh = 2\n" {
+		t.Error(err)
+	}
+	if s.Pick("a", 0, Pick{Take: Rule, Rule: "SL101"}) == nil {
+		t.Error("the rule does not fit")
+	}
+}
