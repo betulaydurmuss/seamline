@@ -45,8 +45,10 @@ type File struct {
 	// Versions instead, and one decision for all of it, number 0.
 	Merge    *merge.Merge
 	Versions *tree.Versions
-	picks    map[int]Pick
-	saved    bool
+	// Target is where the result is written, if anywhere.
+	Target *Target
+	picks  map[int]Pick
+	saved  bool
 }
 
 // Names are those of the three versions.

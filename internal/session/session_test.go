@@ -2,6 +2,8 @@ package session
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -114,5 +116,70 @@ func TestRule(t *testing.T) {
 	}
 	if s.Pick("a", 0, Pick{Take: Rule, Rule: "SL101"}) == nil {
 		t.Error("the rule does not fit")
+	}
+}
+
+func TestSave(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "new", "a.txt")
+	s := start()
+	if err := s.Save("a.txt"); err == nil {
+		t.Error("there is no place to save to")
+	}
+	var err error
+	if s.files[0].Target, err = NewTarget(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Save("a.txt"); !errors.Is(err, ErrOpen) {
+		t.Error(err)
+	}
+	_ = s.Pick("a.txt", 1, Pick{Take: Ours})
+	if n, err := s.SaveAll(); n != 1 || err != nil {
+		t.Error(n, err)
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != "1\no\n2\n4\n" {
+		t.Errorf("%q %v", got, err)
+	}
+	if n, _ := s.SaveAll(); n != 0 {
+		t.Error("it was saved before")
+	}
+	_ = s.Pick("a.txt", 1, Pick{Take: Theirs})
+	if err := s.Save("a.txt"); err != nil {
+		t.Error("the second time", err)
+	}
+	if err := os.WriteFile(path, []byte("other\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Save("a.txt"); err == nil || !strings.Contains(err.Error(), "somebody else") {
+		t.Error("wrote over a change", err)
+	}
+	if left, _ := os.ReadDir(filepath.Dir(path)); len(left) != 1 {
+		t.Error("files left behind", left)
+	}
+	if _, err := NewTarget(dir); err == nil {
+		t.Error("a directory is no target")
+	}
+}
+
+func TestSaveWhole(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "b.bin")
+	if err := os.WriteFile(path, []byte("\x00?"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := start()
+	s.files[1].Target, _ = NewTarget(path)
+	_ = s.Pick("b.bin", 0, Pick{Take: Ours})
+	if err := s.Save("b.bin"); err != nil {
+		t.Error(err)
+	}
+	if got, _ := os.ReadFile(path); string(got) != "\x00o" {
+		t.Errorf("%q", got)
+	}
+	_ = s.Pick("b.bin", 0, Pick{Take: Theirs})
+	if err := s.Save("b.bin"); err != nil {
+		t.Error(err)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Error("theirs has no such file", err)
 	}
 }
