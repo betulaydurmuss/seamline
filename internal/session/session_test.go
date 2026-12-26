@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/betulaydurmuss/seamline/internal/diff"
 	"github.com/betulaydurmuss/seamline/internal/merge"
 	"github.com/betulaydurmuss/seamline/internal/resolve"
 	"github.com/betulaydurmuss/seamline/internal/text"
@@ -198,6 +199,20 @@ func TestView(t *testing.T) {
 		t.Errorf("%+v", v)
 	}
 	if _, err := s.View("none"); !errors.Is(err, ErrNoFile) {
+		t.Error(err)
+	}
+}
+
+func TestCompare(t *testing.T) {
+	s := start()
+	rows, _, err := s.Compare("a.txt", Base, "result", diff.Options{}, 0)
+	if err != nil || len(rows) < 3 {
+		t.Error(rows, err)
+	}
+	if _, _, err := s.Compare("a.txt", "x", Ours, diff.Options{}, 0); err == nil {
+		t.Error("there is no version x")
+	}
+	if _, _, err := s.Compare("b.bin", Base, Ours, diff.Options{}, 0); !errors.Is(err, text.ErrBinary) {
 		t.Error(err)
 	}
 }

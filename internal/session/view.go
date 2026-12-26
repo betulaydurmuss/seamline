@@ -1,6 +1,8 @@
 package session
 
 import (
+	"fmt"
+
 	"github.com/betulaydurmuss/seamline/internal/check"
 	"github.com/betulaydurmuss/seamline/internal/diff"
 	"github.com/betulaydurmuss/seamline/internal/merge"
@@ -190,4 +192,43 @@ func marks(from, to []string) [][]diff.Part {
 		}
 	}
 	return out
+}
+
+// Compare sets two versions of a file side by side. They are base, ours,
+// theirs and result.
+func (s *Session) Compare(path, from, to string, opt diff.Options, context int) ([]diff.Row, []diff.Move, error) {
+	a, err := s.version(path, from)
+	if err != nil {
+		return nil, nil, err
+	}
+	b, err := s.version(path, to)
+	if err != nil {
+		return nil, nil, err
+	}
+	edits := diff.Lines(a.Lines, b.Lines, opt)
+	return diff.Side(a.Lines, b.Lines, edits, context), append([]diff.Move{}, diff.Moves(a.Lines, b.Lines, edits)...), nil
+}
+
+func (s *Session) version(path, which string) (text.Text, error) {
+	if which == "result" {
+		t, _, err := s.Result(path)
+		return t, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f, err := s.find(path)
+	if err != nil {
+		return text.Text{}, err
+	}
+	if f.Merge != nil {
+		if t := map[string]*text.Text{Base: &f.Merge.Base, Ours: &f.Merge.Ours, Theirs: &f.Merge.Theirs}[which]; t != nil {
+			return *t, nil
+		}
+		return text.Text{}, fmt.Errorf("there is no version %q", which)
+	}
+	v := map[string]*tree.File{Base: f.Versions.Base, Ours: f.Versions.Ours, Theirs: f.Versions.Theirs}[which]
+	if v == nil {
+		return text.Text{}, nil
+	}
+	return text.Read(v.Data)
 }
