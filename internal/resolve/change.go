@@ -2,8 +2,11 @@ package resolve
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/betulaydurmuss/seamline/internal/diff"
+	"github.com/betulaydurmuss/seamline/internal/merge"
+	"github.com/betulaydurmuss/seamline/internal/text"
 )
 
 func init() {
@@ -21,6 +24,12 @@ func init() {
 		Why:     "Each side changed lines of its own; they only touch. Both changes are made.",
 		Example: Example{"width = 1\nheight = 1\n", "width = 2\nheight = 1\n", "width = 1\nheight = 3\n", "width = 2\nheight = 3\n"},
 		solve:   beside,
+	})
+	rule(Rule{
+		ID: "SL114", Title: "The sides changed different words of a line", Level: Likely,
+		Why:     "Compared word by word the changes do not touch. Both are made.",
+		Example: Example{"open(path, 10, false)\n", "open(name, 10, false)\n", "open(path, 10, true)\n", "open(name, 10, true)\n"},
+		solve:   byWords,
 	})
 }
 
@@ -54,4 +63,31 @@ func beside(c *Conflict) ([]string, bool) {
 func before(a, b diff.Edit) bool {
 	samePlace := a.A0 == a.A1 && b.A0 == b.A1 && a.A0 == b.A0 // both put lines in
 	return a.A1 <= b.A0 && !samePlace
+}
+
+func byWords(c *Conflict) ([]string, bool) {
+	if c.Blind || len(c.Base) != len(c.Ours) || len(c.Base) != len(c.Theirs) || len(c.Base) == 0 {
+		return nil, false
+	}
+	out := make([]string, len(c.Base))
+	for i, base := range c.Base {
+		switch ours, theirs := c.Ours[i], c.Theirs[i]; {
+		case ours == theirs || theirs == base:
+			out[i] = ours
+		case ours == base:
+			out[i] = theirs
+		default:
+			if diff.Like(base, ours) < 0.5 || diff.Like(base, theirs) < 0.5 {
+				return nil, false
+			}
+			words := func(s string) text.Text { return text.Text{Lines: diff.Words(s)} }
+			m := merge.Three(words(base), words(ours), words(theirs), diff.Myers)
+			if len(m.Conflicts()) > 0 {
+				return nil, false
+			}
+			t, _ := m.Write(merge.Format{}, nil)
+			out[i] = strings.Join(t.Lines, "")
+		}
+	}
+	return out, true
 }

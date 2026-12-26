@@ -108,3 +108,11 @@ func TestRename(t *testing.T) {
 	not(t, "SL113", "on(true)", "on(false)", "on(true, true)")
 	not(t, "SL113", "a + a", "b + c", "a + a + a")
 }
+
+func TestWords(t *testing.T) {
+	if r, s := settle(t, "", "f(a, b, c)|g", "f(x, b, c)|h", "f(a, b, y)|g"); r != "SL114" || s != "f(x, b, y)|h" {
+		t.Error(r, s)
+	}
+	not(t, "SL114", "f(a, b)", "f(x, b)", "f(y, b)")
+	not(t, "SL114", "a b", "c d e f g b", "a h i j k l")
+}
