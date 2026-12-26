@@ -88,3 +88,13 @@ func TestWrite(t *testing.T) {
 		t.Errorf("%q", got.String())
 	}
 }
+
+func TestNear(t *testing.T) {
+	write := func(between string) int {
+		_, open := three("a|"+between+"|b|", "o|"+between+"|o|", "t|"+between+"|t|").Write(Format{}, nil)
+		return open
+	}
+	if write("1|2|3") != 1 || write("1|2|3|4") != 2 || write("}||}||}") != 1 {
+		t.Error("conflicts beside each other")
+	}
+}

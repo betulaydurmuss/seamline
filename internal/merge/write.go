@@ -108,6 +108,9 @@ func (m *Merge) pieces(f Format, decide Decide) []piece {
 			out = append(out, split(p)...)
 		}
 	}
+	if f.Style != Diff3 && f.Style != ZDiff3 {
+		out = near(out)
+	}
 	return out
 }
 
@@ -140,4 +143,33 @@ func split(p piece) []piece {
 		at = e.A1
 	}
 	return append(out, piece{lines: p.lines[at:], even: true})
+}
+
+// tight is how many common lines between two conflicts are not worth two
+// more pairs of markers.
+const tight = 3
+
+// near joins conflicts that have hardly anything between them.
+func near(in []piece) []piece {
+	var out []piece
+	var gap []string
+	last := -1 // the conflict that the next one may join
+	for _, p := range in {
+		switch {
+		case !p.open && !p.even:
+			last = -1
+		case !p.open:
+			gap = append(gap, p.lines...)
+		case last >= 0 && (len(gap) <= tight || diff.Letters(gap) == 0):
+			q := &out[last]
+			q.lines = slices.Concat(q.lines, gap, p.lines)
+			q.theirs = slices.Concat(q.theirs, gap, p.theirs)
+			out, gap = out[:last+1], nil
+			continue
+		default:
+			last, gap = len(out), nil
+		}
+		out = append(out, p)
+	}
+	return out
 }
