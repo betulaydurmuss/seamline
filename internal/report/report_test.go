@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/betulaydurmuss/seamline/internal/check"
 	"github.com/betulaydurmuss/seamline/internal/diff"
 	"github.com/betulaydurmuss/seamline/internal/merge"
 	"github.com/betulaydurmuss/seamline/internal/resolve"
@@ -54,4 +55,13 @@ func TestMerge(t *testing.T) {
 	same := merge.Three(text.Of("a"), text.Of("a"), text.Of("a"), "")
 	r = Tell("g", same, nil)
 	has(t, Table, write, "Changed: nothing.")
+}
+
+func TestCheck(t *testing.T) {
+	list := []check.Finding{{Rule: "SL302", Line: 7, Text: "odd"}}
+	write := func(w io.Writer, f string) error { return Check(w, f, list) }
+	has(t, Table, write, "7     SL302  odd")
+	has(t, JSON, write, `"line": 7`)
+	list = nil
+	has(t, Table, write, "Nothing to say")
 }

@@ -115,3 +115,17 @@ func findings(b *strings.Builder, format string, list []check.Finding) {
 	}
 	table(b, format, []string{"line", "check", "finding"}, rows)
 }
+
+// Check writes findings.
+func Check(w io.Writer, format string, list []check.Finding) error {
+	if format == JSON {
+		return writeJSON(w, list)
+	}
+	var b strings.Builder
+	if len(list) == 0 {
+		b.WriteString("Nothing to say against it.\n")
+	} else {
+		findings(&b, format, list)
+	}
+	return finish(w, &b)
+}
