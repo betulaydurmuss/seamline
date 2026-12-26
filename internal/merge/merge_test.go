@@ -66,7 +66,8 @@ func TestWrite(t *testing.T) {
 	base, ours, theirs := "1|2|3|4|5|", "1|x|same|o|5|", "1|x|same|t|5|"
 	names := Format{Base: "base", Ours: "ours", Theirs: "theirs"}
 	for style, want := range map[string]string{
-		Diff3: "1|<<<<<<< ours|x|same|o|^ base|2|3|4|=======|x|same|t|>>>>>>> theirs|5|",
+		Diff3:  "1|<<<<<<< ours|x|same|o|^ base|2|3|4|=======|x|same|t|>>>>>>> theirs|5|",
+		ZDiff3: "1|x|same|<<<<<<< ours|o|^ base|2|3|4|=======|t|>>>>>>> theirs|5|",
 	} {
 		names.Style = style
 		got, open := three(base, ours, theirs).Write(names, nil)

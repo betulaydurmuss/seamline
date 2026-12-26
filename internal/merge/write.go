@@ -98,7 +98,28 @@ func (m *Merge) pieces(f Format, decide Decide) []piece {
 		}
 		base, ours, theirs := m.Sides(c)
 		p := piece{open: true, blind: c.Blind, lines: ours, base: base, theirs: theirs}
-		out = append(out, p)
+		switch f.Style {
+		case ZDiff3:
+			out = append(out, edges(p)...)
+		default:
+			out = append(out, p)
+		}
 	}
 	return out
+}
+
+// edges takes common lines at both ends out of a conflict.
+func edges(p piece) []piece {
+	a, b := p.lines, p.theirs
+	n := 0
+	for n < len(a) && n < len(b) && a[n] == b[n] {
+		n++
+	}
+	k := 0
+	for k < len(a)-n && k < len(b)-n && a[len(a)-1-k] == b[len(b)-1-k] {
+		k++
+	}
+	head, tail := a[:n], a[len(a)-k:]
+	p.lines, p.theirs = a[n:len(a)-k], b[n:len(b)-k]
+	return []piece{{lines: head, even: true}, p, {lines: tail, even: true}}
 }
