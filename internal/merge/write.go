@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/betulaydurmuss/seamline/internal/diff"
 	"github.com/betulaydurmuss/seamline/internal/text"
 )
 
@@ -101,8 +102,10 @@ func (m *Merge) pieces(f Format, decide Decide) []piece {
 		switch f.Style {
 		case ZDiff3:
 			out = append(out, edges(p)...)
-		default:
+		case Diff3:
 			out = append(out, p)
+		default:
+			out = append(out, split(p)...)
 		}
 	}
 	return out
@@ -122,4 +125,19 @@ func edges(p piece) []piece {
 	head, tail := a[:n], a[len(a)-k:]
 	p.lines, p.theirs = a[n:len(a)-k], b[n:len(b)-k]
 	return []piece{{lines: head, even: true}, p, {lines: tail, even: true}}
+}
+
+// split makes several small conflicts of one, with what both sides have in
+// common between them.
+func split(p piece) []piece {
+	if len(p.lines) == 0 || len(p.theirs) == 0 {
+		return []piece{p}
+	}
+	var out []piece
+	at := 0
+	for _, e := range diff.Lines(p.lines, p.theirs, diff.Options{Algorithm: diff.Myers}) {
+		out = append(out, piece{lines: p.lines[at:e.A0], even: true}, piece{open: true, lines: p.lines[e.A0:e.A1], theirs: p.theirs[e.B0:e.B1]})
+		at = e.A1
+	}
+	return append(out, piece{lines: p.lines[at:], even: true})
 }
