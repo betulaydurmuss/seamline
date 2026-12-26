@@ -116,3 +116,13 @@ func TestWords(t *testing.T) {
 	not(t, "SL114", "f(a, b)", "f(x, b)", "f(y, b)")
 	not(t, "SL114", "a b", "c d e f g b", "a h i j k l")
 }
+
+func TestLists(t *testing.T) {
+	for _, c := range []struct{ name, base, ours, theirs, rule, want string }{
+		{"", "\t\"a/b\"", "\t\"a/b\"|\t\"a/d\"", "\t\"a/b\"|\tx \"a/c\"", "SL121", "\t\"a/d\"|\tx \"a/c\""},
+	} {
+		if r, s := settle(t, c.name, c.base, c.ours, c.theirs); r != c.rule || s != c.want {
+			t.Errorf("%+v: %s %q", c, r, s)
+		}
+	}
+}
