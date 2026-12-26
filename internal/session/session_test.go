@@ -1,10 +1,12 @@
 package session
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
 	"github.com/betulaydurmuss/seamline/internal/merge"
+	"github.com/betulaydurmuss/seamline/internal/resolve"
 	"github.com/betulaydurmuss/seamline/internal/text"
 	"github.com/betulaydurmuss/seamline/internal/tree"
 )
@@ -81,6 +83,27 @@ func TestUndo(t *testing.T) {
 	}
 	if log := s.Log(); len(log) != 2 || log[1] != (Entry{"a.txt", 1, Base, ""}) {
 		t.Error(log)
+	}
+}
+
+func TestAuto(t *testing.T) {
+	s := New("", Names{}, []*File{
+		file("a", "a = 1\n", "a = 2  \n", "a = 2\n"),
+		file("b", "w = 1\nh = 1\n", "w = 2\nh = 1\n", "w = 1\nh = 2\n"),
+		file("c", "a = 1\n", "a = 2  \n", "a = 2\n"),
+	})
+	_ = s.Pick("c", 0, Pick{Take: Ours})
+	if n, err := s.Auto("", resolve.Sure); n != 1 || err != nil {
+		t.Error(n, err)
+	}
+	if n, err := s.Auto("b", resolve.Likely); n != 1 || err != nil || result(t, s, "b") != "w = 2\nh = 2\n" {
+		t.Error(n, err)
+	}
+	if _, err := s.Auto("none", resolve.Sure); !errors.Is(err, ErrNoFile) {
+		t.Error(err)
+	}
+	if result(t, s, "c") != "a = 2  \n" || s.Log()[2].Rule != "SL112" {
+		t.Error("the rules leave alone what is decided", s.Log())
 	}
 }
 

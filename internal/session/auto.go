@@ -2,7 +2,47 @@ package session
 
 import (
 	"errors"
+	"maps"
+
+	"github.com/betulaydurmuss/seamline/internal/resolve"
 )
+
+// Auto lets the rules decide what is open, in one file or, without a path,
+// in all of them. It returns how many conflicts they settled.
+func (s *Session) Auto(path string, level resolve.Level) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	files := s.files
+	if path != "" {
+		f, err := s.find(path)
+		if err != nil {
+			return 0, err
+		}
+		files = []*File{f}
+	}
+	n := 0
+	for _, f := range files {
+		if f.Merge == nil {
+			continue
+		}
+		answers := resolve.Solve(f.Merge, f.Path, level)
+		after := maps.Clone(f.picks)
+		var entries []Entry
+		for _, c := range f.Merge.Conflicts() {
+			a, ok := answers[c]
+			if _, decided := f.picks[c]; !ok || decided {
+				continue
+			}
+			after[c] = Pick{Take: Rule, Rule: a.Rule, Lines: a.Lines}
+			entries = append(entries, Entry{f.Path, c, Rule, a.Rule})
+		}
+		if len(entries) > 0 {
+			s.do(step{f, f.picks, after, entries})
+			n += len(entries)
+		}
+	}
+	return n, nil
+}
 
 // Undo takes the last step back.
 func (s *Session) Undo() error {
