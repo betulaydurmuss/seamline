@@ -71,3 +71,7 @@ func TestBroken(t *testing.T) {
 	finds(t, "a.go", "package a\n", "package a\nvar x = 1\n", "package a\nvar y = 1\n", "package a\nvar x = \nvar y = 1\n", "SL305 3")
 	finds(t, "a.json", "{\n", "{\n", "{\n1\n", "")
 }
+
+func TestKeys(t *testing.T) {
+	finds(t, "a.json", "{\"o\": {\n\"a\": 1,\n\"b\": [1, {\"a\": 2}],\n\"c\": 3\n}}\n", "{\"o\": {\n\"x\": 0,\n\"a\": 1,\n\"b\": [1, {\"a\": 2}],\n\"c\": 3\n}}\n", "{\"o\": {\n\"a\": 1,\n\"b\": [1, {\"a\": 2}],\n\"x\": 5,\n\"c\": 3\n}}\n", "", "SL306 5 the key o.x is here twice")
+}
