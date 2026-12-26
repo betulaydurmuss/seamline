@@ -79,3 +79,12 @@ func TestDiffCommand(t *testing.T) {
 		{"diff base", 1, "give two files"},
 	})
 }
+
+func TestCheckCommand(t *testing.T) {
+	place(t, map[string]string{"base": "f {\n}\n", "ours": "f {\n1\n}\n", "theirs": "f {\n2\n}\n", "good": "f {\n1\n2\n}\n", "bad": "f {\n1\n2\n"})
+	try(t, []use{
+		{"check ours base theirs good", 0, "Nothing to say"},
+		{"check ours base theirs bad", 1, "SL302"},
+		{"check ours base theirs", 1, "give four files"},
+	})
+}

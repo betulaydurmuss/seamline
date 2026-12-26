@@ -3,12 +3,15 @@ package main
 import (
 	"io"
 
+	"github.com/betulaydurmuss/seamline/internal/check"
 	"github.com/betulaydurmuss/seamline/internal/diff"
+	"github.com/betulaydurmuss/seamline/internal/merge"
 	"github.com/betulaydurmuss/seamline/internal/report"
 )
 
 func init() {
 	register(command{"diff", "compare two files", diffCmd})
+	register(command{"check", "look for what a merge broke without a conflict", checkCmd})
 }
 
 func diffCmd(args []string, stdout, stderr io.Writer) error {
@@ -41,4 +44,28 @@ func diffCmd(args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	return left(len(c.Edits))
+}
+
+func checkCmd(args []string, stdout, stderr io.Writer) error {
+	fs := newFlags("check", stderr, "OURS BASE THEIRS RESULT")
+	name := fs.String("name", "", "name of the file (default that of the result)")
+	format := fs.format()
+	if err := fs.read(args); err != nil {
+		return err
+	}
+	if err := fs.want(4, "four files: ours, base, theirs and the result"); err != nil {
+		return err
+	}
+	t, err := readTexts(fs.args...)
+	if err != nil {
+		return err
+	}
+	if *name == "" {
+		*name = base(fs.args[3])
+	}
+	list := check.Run(*name, merge.Three(t[1], t[0], t[2], ""), t[3])
+	if err := report.Check(stdout, *format, list); err != nil {
+		return err
+	}
+	return left(len(list))
 }
