@@ -34,4 +34,64 @@ func init() {
 			})(c)
 		},
 	})
+	rule(Rule{
+		ID: "SL103", Title: "One side only indented the lines anew", Level: Sure,
+		Why:     "The lines of the other side are taken and get the same indentation. All lines have to move by the same blanks.",
+		Example: Example{"load()\nrun()\n", "    load()\n    run()\n", "load()\nrun(fast)\n", "    load()\n    run(fast)\n"},
+		solve: func(c *Conflict) ([]string, bool) {
+			return either(func(one, other []string) ([]string, bool) {
+				if c.Blind {
+					return nil, false
+				}
+				more, less, ok := shift(c.Base, one)
+				if !ok {
+					return nil, false
+				}
+				return indent(other, more, less)
+			})(c)
+		},
+	})
+}
+
+// shift returns the blanks that were put before each line or taken away
+// there.
+func shift(from, to []string) (more, less string, ok bool) {
+	if len(from) != len(to) {
+		return "", "", false
+	}
+	found := false
+	for i, l := range from {
+		if blank(l) && blank(to[i]) {
+			continue
+		}
+		var m, s string
+		if p, ok := strings.CutSuffix(to[i], l); ok && blank(p) {
+			m = p
+		} else if p, ok := strings.CutSuffix(l, to[i]); ok && blank(p) {
+			s = p
+		} else {
+			return "", "", false
+		}
+		if found && (m != more || s != less) {
+			return "", "", false
+		}
+		more, less, found = m, s, true
+	}
+	return more, less, more+less != ""
+}
+
+func indent(lines []string, more, less string) ([]string, bool) {
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		if blank(l) {
+			out[i] = l
+			continue
+		}
+		rest, ok := strings.CutPrefix(l, less)
+		if !ok {
+			return nil, false
+		}
+		out[i] = more + rest
+	}
+	return out, len(lines) > 0
 }

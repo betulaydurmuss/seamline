@@ -72,3 +72,11 @@ func TestLevels(t *testing.T) {
 		t.Error("took ask")
 	}
 }
+
+func TestSpace(t *testing.T) {
+	if r, s := settle(t, "", "\ta|\t\tb", "a|\tb", "\ta|\tnew|\t\tb2"); r != "SL103" || s != "a|new|\tb2" {
+		t.Error(r, s)
+	}
+	not(t, "SL103", "a|b", " a|  b", "a|c")
+	not(t, "SL103", "  a|  b", "a|b", "  a| c")
+}
