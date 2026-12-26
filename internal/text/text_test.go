@@ -41,3 +41,20 @@ func TestRead(t *testing.T) {
 		t.Error(got, err)
 	}
 }
+
+func TestBlend(t *testing.T) {
+	for _, c := range [][4]string{
+		{"a\n", "a\r\n", "a\n", "x\r\n"},
+		{"a\n", "a\n", "a\r\n", "x\r\n"},
+		{"a\r\n", "a\n", "a\r\n", "x\n"},
+		{"a\n", "a", "a\n", "x"},
+		{"a", "a", "a\n", "x\n"},
+		{"", "a\r\n", "", "x\r\n"},
+		{"a\r\n", "a", "a\r\nb\r\n", "x"},
+		{"\ufeffa\n", "a\n", "\ufeffa\n", "x\n"},
+	} {
+		if got := Blend(Of(c[0]), Of(c[1]), Of(c[2])).With([]string{"x"}).String(); got != c[3] {
+			t.Errorf("%q: %q", c, got)
+		}
+	}
+}
