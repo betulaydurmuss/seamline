@@ -95,3 +95,25 @@ func (s *Server) diff(w http.ResponseWriter, r *http.Request) {
 	rows, moves, err := s.opt.Session.Compare(q.Get("path"), q.Get("from"), q.Get("to"), opt, context)
 	answer(w, map[string]any{"rows": rows, "moves": moves}, err)
 }
+
+func (s *Server) auto(w http.ResponseWriter, r *http.Request) {
+	var q struct{ Path, Level string }
+	if !body(w, r, &q) {
+		return
+	}
+	level, err := resolve.ParseLevel(q.Level)
+	if err != nil {
+		answer(w, nil, err)
+		return
+	}
+	n, err := s.opt.Session.Auto(q.Path, level)
+	answer(w, map[string]int{"settled": n}, err)
+}
+
+func (s *Server) undo(w http.ResponseWriter, _ *http.Request) {
+	answer(w, struct{}{}, s.opt.Session.Undo())
+}
+
+func (s *Server) redo(w http.ResponseWriter, _ *http.Request) {
+	answer(w, struct{}{}, s.opt.Session.Redo())
+}

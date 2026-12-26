@@ -74,6 +74,17 @@ func TestDiff(t *testing.T) {
 	answers(t, s, "/api/diff?path=size.txt&from=x&to=ours", "", 422, "no version")
 }
 
+func TestAuto(t *testing.T) {
+	s := start(Options{})
+	answers(t, s, "/api/auto", `{"level":"sure"}`, 200, `"settled":0`)
+	answers(t, s, "/api/auto", `{"level":"likely"}`, 200, `"settled":1`)
+	answers(t, s, "/api/auto", `{"level":"x"}`, 422, "level")
+	answers(t, s, "/api/undo", `{}`, 200)
+	answers(t, s, "/api/undo", `{}`, 422, "nothing to undo")
+	answers(t, s, "/api/redo", `{}`, 200)
+	answers(t, s, "/api/redo", `{}`, 422, "nothing to redo")
+}
+
 func TestGuard(t *testing.T) {
 	open, locked := start(Options{}), start(Options{Token: "secret"})
 	for _, x := range []struct {
