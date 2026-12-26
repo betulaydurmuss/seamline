@@ -24,4 +24,14 @@ func init() {
 			return out, true
 		},
 	})
+	rule(Rule{
+		ID: "SL102", Title: "One side only touched blanks at the ends of lines", Level: Sure,
+		Why:     "The other side changed what the lines say, so its lines are taken.",
+		Example: Example{"a = 1  \n", "a = 1\n", "a = 2  \n", "a = 2  \n"},
+		solve: func(c *Conflict) ([]string, bool) {
+			return either(func(one, other []string) ([]string, bool) {
+				return other, !c.Blind && equal(c.Base, one, trimEnd)
+			})(c)
+		},
+	})
 }
