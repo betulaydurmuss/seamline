@@ -4,6 +4,8 @@ import "strings"
 
 func trimEnd(s string) string { return strings.TrimRight(s, " \t\r") }
 
+func loose(s string) string { return strings.Join(strings.Fields(s), " ") }
+
 func blank(s string) bool { return strings.TrimSpace(s) == "" }
 
 func init() {
@@ -49,6 +51,14 @@ func init() {
 				}
 				return indent(other, more, less)
 			})(c)
+		},
+	})
+	rule(Rule{
+		ID: "SL104", Title: "The sides differ in blanks only", Level: Likely,
+		Why:     "Both sides wrote the same words with other blanks between them. Ours is taken; a formatter may have another opinion.",
+		Example: Example{"f(a)\n", "f(a, b)\n", "f(a,  b)\n", "f(a, b)\n"},
+		solve: func(c *Conflict) ([]string, bool) {
+			return c.Ours, equal(c.Ours, c.Theirs, loose)
 		},
 	})
 }
