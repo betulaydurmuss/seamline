@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="430" height="96" viewBox="0 0 430 96">
+  <path fill="#6f93d6" d="M8 14h34v68H8z"/><path fill="#d9805f" d="M52 14h34v68H52z"/>
+  <path d="M34 24l26 14M34 38l26 14M34 52l26 14M34 66l26 10" stroke="#f3d95c" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <text x="106" y="56" font-family="'Gill Sans', 'Gill Sans MT', Candara, 'Segoe UI', sans-serif" font-size="48" font-weight="700" fill="#f1f1ee">seamline</text>
+  <text x="108" y="80" font-family="'Gill Sans', 'Gill Sans MT', Candara, 'Segoe UI', sans-serif" font-size="17" fill="#a9adb4">merge two versions, and see where the seam is open</text>
+</svg>
