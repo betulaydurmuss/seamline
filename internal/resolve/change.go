@@ -1,10 +1,21 @@
 package resolve
 
 import (
+	"slices"
+
 	"github.com/betulaydurmuss/seamline/internal/diff"
 )
 
 func init() {
+	rule(Rule{
+		ID: "SL111", Title: "One side has all of the other and more", Level: Likely,
+		Why:     "Both sides wrote the same lines, and one of them went on. The longer version is taken.",
+		Example: Example{"end\n", "log(a)\nlog(b)\n", "log(a)\n", "log(a)\nlog(b)\n"},
+		solve: either(func(one, other []string) ([]string, bool) {
+			n := len(other)
+			return one, len(one) > n && diff.Letters(other) > 0 && (slices.Equal(one[:n], other) || slices.Equal(one[len(one)-n:], other))
+		}),
+	})
 	rule(Rule{
 		ID: "SL112", Title: "The changes are beside each other", Level: Likely,
 		Why:     "Each side changed lines of its own; they only touch. Both changes are made.",

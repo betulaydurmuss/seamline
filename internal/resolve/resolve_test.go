@@ -81,6 +81,14 @@ func TestSpace(t *testing.T) {
 	not(t, "SL103", "  a|  b", "a|b", "  a| c")
 }
 
+func TestLonger(t *testing.T) {
+	if r, s := settle(t, "", "x", "a|b", "b"); r != "SL111" || s != "a|b" {
+		t.Error(r, s)
+	}
+	not(t, "SL111", "x", "a|b", "")
+	not(t, "SL111", "x", "a|}", "}")
+}
+
 func TestBeside(t *testing.T) {
 	if r, s := settle(t, "", "a|b", "a|new|b", "A|b"); r != "SL112" || s != "A|new" {
 		t.Error(r, s)
