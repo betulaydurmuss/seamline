@@ -209,3 +209,17 @@ func TestUnified(t *testing.T) {
 		t.Error(hs)
 	}
 }
+
+func TestSide(t *testing.T) {
+	a, b := lines("1|2|3|f(a)|5|6|7"), lines("1|2|3|f(b)|new|5|6|7")
+	var got []string
+	for _, r := range Side(a, b, Lines(a, b, Options{}), 1) {
+		got = append(got, fmt.Sprintf("%d:%d:%d", r.A, r.B, r.Fold))
+	}
+	if s := strings.Join(got, " "); s != "0:0:2 3:3:0 4:4:0 0:5:0 5:6:0 0:0:2" {
+		t.Error(s)
+	}
+	if rows := Side(a, a, nil, 3); len(rows) != 1 || rows[0].Fold != 7 {
+		t.Error(rows)
+	}
+}
