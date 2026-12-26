@@ -1,12 +1,28 @@
 // Package diff finds what changed between two lists of lines.
 package diff
 
-import ()
+import (
+	"fmt"
+	"slices"
+	"strings"
+)
 
 // Algorithms.
 const (
-	Myers = "myers"
+	Myers    = "myers"
+	Patience = "patience"
 )
+
+// Algorithms lists them; the first one is used unless another is asked for.
+var Algorithms = []string{Patience, Myers}
+
+// CheckAlgorithm reports an algorithm there is not.
+func CheckAlgorithm(name string) error {
+	if !slices.Contains(Algorithms, name) {
+		return fmt.Errorf("algorithm %q is not %s", name, strings.Join(Algorithms, ", "))
+	}
+	return nil
+}
 
 // Edit says that the lines A0 to A1 of the old text became the lines B0 to
 // B1 of the new one. Either may be empty.
@@ -57,7 +73,15 @@ func numbers(a, b []string, opt Options) *pair {
 }
 
 func compare(p *pair, algorithm string) []Edit {
-	p.myers(area{0, len(p.a), 0, len(p.b)})
+	whole := area{0, len(p.a), 0, len(p.b)}
+	switch algorithm {
+	case Myers:
+		p.myers(whole)
+	case Patience:
+		p.patience(whole, 0)
+	default:
+		p.myers(whole)
+	}
 	return p.edits()
 }
 
