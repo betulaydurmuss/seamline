@@ -37,6 +37,7 @@ type Edit struct {
 // Options of Lines.
 type Options struct {
 	Algorithm string
+	Space     string
 }
 
 // Lines compares two texts. The edits are in order and do not touch.
@@ -59,6 +60,7 @@ func numbers(a, b []string, opt Options) *pair {
 	number := func(lines []string) []int32 {
 		out := make([]int32, len(lines))
 		for i, l := range lines {
+			l = key(l, opt.Space)
 			id, ok := ids[l]
 			if !ok {
 				id = int32(len(ids)) //nolint:gosec // a file has fewer lines

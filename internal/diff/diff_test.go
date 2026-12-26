@@ -88,3 +88,16 @@ func TestAnchors(t *testing.T) {
 		t.Error("names of algorithms")
 	}
 }
+
+func TestSpace(t *testing.T) {
+	a, b := lines("a b|\tc|d"), lines("a  b|c|d ")
+	for space, want := range map[string]int{"": 3, SpaceEnd: 2, SpaceAmount: 1, SpaceAll: 0} {
+		_, removed := Count(Lines(a, b, Options{Space: space}))
+		if removed != want || CheckSpace(space) != nil {
+			t.Errorf("%q: %d", space, removed)
+		}
+	}
+	if CheckSpace("x") == nil {
+		t.Error("took x")
+	}
+}
