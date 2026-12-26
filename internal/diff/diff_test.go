@@ -173,6 +173,19 @@ func TestPairs(t *testing.T) {
 	}
 }
 
+func TestMoves(t *testing.T) {
+	block := "func total(prices []int) int {|  sum := 0|  return sum + len(prices)|}"
+	a, b := lines("start|"+block+"|middle|end"), lines("start|middle|"+strings.ReplaceAll(block, "|", "|  ")+"|end")
+	got := Moves(a, b, Lines(a, b, Options{}))
+	if len(got) != 1 || got[0] != (Move{1, 5, 2, 6}) {
+		t.Error(got)
+	}
+	a, b = lines("}|}|}|x"), lines("x|}|}|}")
+	if got := Moves(a, b, Lines(a, b, Options{})); len(got) != 0 {
+		t.Error("braces moved", got)
+	}
+}
+
 func TestUnified(t *testing.T) {
 	for _, c := range [][3]string{
 		{"a\nb\nc\nd\n", "a\nb\nX\nd\n", "@@ -2,3 +2,3 @@\n b\n-c\n+X\n d\n"},
