@@ -1,0 +1,50 @@
+package check
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/betulaydurmuss/seamline/internal/merge"
+	"github.com/betulaydurmuss/seamline/internal/text"
+)
+
+// finds checks the result of a merge; without one it is what comes out by
+// itself.
+func finds(t *testing.T, name, base, ours, theirs, result string, want ...string) {
+	t.Helper()
+	m := merge.Three(text.Of(base), text.Of(ours), text.Of(theirs), "")
+	out := text.Of(result)
+	if result == "" {
+		var open int
+		if out, open = m.Write(merge.Format{}, nil); open > 0 {
+			t.Fatalf("%q has conflicts", out.String())
+		}
+	}
+	var got []string
+	for _, f := range Run(name, m, out) {
+		got = append(got, fmt.Sprintf("%s %d %s", f.Rule, f.Line, f.Text))
+	}
+	if len(got) != len(want) {
+		t.Fatalf("%q, want %q in\n%s", got, want, out.String())
+	}
+	for i := range got {
+		if !strings.HasPrefix(got[i], want[i]) {
+			t.Errorf("%q, want %q", got[i], want[i])
+		}
+	}
+}
+
+func TestNotes(t *testing.T) {
+	for i, n := range Notes() {
+		if n.ID != fmt.Sprintf("SL3%02d", i+1) || n.Title == "" || n.Why == "" {
+			t.Errorf("%+v", n)
+		}
+	}
+	finds(t, "x", "a\nb\nc\n", "a\nb2\nc\n", "a\nb\nc\nd\n", "")
+}
+
+func TestMarkers(t *testing.T) {
+	finds(t, "x", "a\n", "b\n", "c\n", "<<<<<<< o\nb\n=======\nc\n>>>>>>> t\n", "SL301 1", "SL301 5")
+	finds(t, "x", "<<<<<<< o\n", "<<<<<<< o\n", "<<<<<<< o\nb\n", "")
+}
