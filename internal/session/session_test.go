@@ -1,0 +1,62 @@
+package session
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/betulaydurmuss/seamline/internal/merge"
+	"github.com/betulaydurmuss/seamline/internal/text"
+	"github.com/betulaydurmuss/seamline/internal/tree"
+)
+
+func file(path, base, ours, theirs string) *File {
+	return &File{Path: path, Merge: merge.Three(text.Of(base), text.Of(ours), text.Of(theirs), "")}
+}
+
+// start has one conflict in chunk 1 and a change of theirs in chunk 3 of
+// a.txt, and a file that is no text.
+func start() *Session {
+	return New("test", Names{"base", "main", "topic"}, []*File{
+		file("a.txt", "1\nx\n2\n3\n", "1\no\n2\n3\n", "1\nt\n2\n4\n"),
+		{Path: "b.bin", Versions: &tree.Versions{Base: &tree.File{Data: []byte("\x00b")}, Ours: &tree.File{Data: []byte("\x00o")}}},
+	})
+}
+
+func result(t *testing.T, s *Session, path string) string {
+	t.Helper()
+	out, _, err := s.Result(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out.String()
+}
+
+func TestPick(t *testing.T) {
+	s := start()
+	if got := result(t, s, "a.txt"); !strings.Contains(got, "<<<<<<< main\no\n||||||| base\nx\n=======\nt\n>>>>>>> topic\n") {
+		t.Error(got)
+	}
+	for take, want := range map[string]string{Ours: "o\n", Theirs: "t\n", Base: "x\n", OursFirst: "o\nt\n", TheirFirst: "t\no\n", Edit: "e\nf\n"} {
+		if err := s.Pick("a.txt", 1, Pick{Take: take, Lines: []string{"e", "f"}}); err != nil {
+			t.Error(err)
+		}
+		if got := result(t, s, "a.txt"); got != "1\n"+want+"2\n4\n" {
+			t.Errorf("%s: %q", take, got)
+		}
+	}
+	if err := s.Pick("a.txt", 3, Pick{Take: Ours}); err != nil || !strings.HasSuffix(result(t, s, "a.txt"), "2\n3\n") {
+		t.Error("a change without a conflict can be refused", err)
+	}
+	if err := s.Pick("a.txt", 1, Pick{}); err != nil || !strings.Contains(result(t, s, "a.txt"), "=======") {
+		t.Error("a decision can be taken back", err)
+	}
+	for _, x := range []struct {
+		path  string
+		chunk int
+		take  string
+	}{{"none", 0, Ours}, {"a.txt", 0, Ours}, {"a.txt", 9, Ours}, {"a.txt", -1, Ours}, {"a.txt", 1, "x"}, {"b.bin", 0, Edit}, {"b.bin", 1, Ours}} {
+		if s.Pick(x.path, x.chunk, Pick{Take: x.take}) == nil {
+			t.Errorf("took %+v", x)
+		}
+	}
+}
