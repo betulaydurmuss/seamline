@@ -1,10 +1,12 @@
 package resolve
 
 import (
+	"path"
 	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/betulaydurmuss/seamline/internal/diff"
 	"github.com/betulaydurmuss/seamline/internal/merge"
 )
 
@@ -17,9 +19,38 @@ func init() {
 			return union(c, func(l string) (string, bool) { return strings.TrimSpace(l), importLine.MatchString(l) })
 		},
 	})
+	rule(Rule{
+		ID: "SL122", Title: "Both sides changed the entries of a list", Level: Likely,
+		Why:     "Every line is an entry of its own. The entries of both sides are kept, unless they give the same name two values.",
+		Example: Example{"  \"a\": 1,\n", "  \"a\": 1,\n  \"c\": 3,\n", "  \"a\": 1,\n  \"b\": 2,\n", "  \"a\": 1,\n  \"b\": 2,\n  \"c\": 3,\n"},
+		solve: func(c *Conflict) ([]string, bool) {
+			flat := slices.Contains(flatFiles, path.Base(c.Name))
+			return union(c, func(l string) (string, bool) { return entry(l, flat) })
+		},
+	})
 }
 
 var importLine = regexp.MustCompile(`^\s*(import\s+[^(\s].*|from\s+\S+\s+import\s.*|#\s*include\s.*|using\s+[\w.:=\s]+;|(pub\s+)?use\s+[\w:{}*,\s]+;|require\s*\(?['"].*|const\s.*=\s*require\(.*|([\w.]+\s+)?"[\w./-]+/[\w./-]+")\s*$`)
+
+// flatFiles have an entry on every line.
+var flatFiles = []string{".gitignore", ".dockerignore", ".npmignore", "CODEOWNERS", "requirements.txt"}
+
+var entryName = regexp.MustCompile(`^(?:-\s+)?["']?([\w./@ -]+?)["']?\s*(?::|=>?)`)
+
+// entry returns the name of the entry that a line is.
+func entry(l string, flat bool) (string, bool) {
+	s := strings.TrimSpace(l)
+	if diff.Letters([]string{s}) == 0 || strings.HasSuffix(s, "{") || strings.HasSuffix(s, "[") || strings.HasSuffix(s, "(") {
+		return "", false
+	}
+	if !flat && !strings.HasSuffix(s, ",") && !strings.HasPrefix(s, "- ") && !strings.HasPrefix(s, "* ") {
+		return "", false
+	}
+	if m := entryName.FindStringSubmatch(s); m != nil {
+		return m[1], true
+	}
+	return s, true
+}
 
 // sorted says whether the list is in order on both sides, together with the
 // entries around the conflict. Without those there is no telling.

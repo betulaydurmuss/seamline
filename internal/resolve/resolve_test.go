@@ -120,9 +120,15 @@ func TestWords(t *testing.T) {
 func TestLists(t *testing.T) {
 	for _, c := range []struct{ name, base, ours, theirs, rule, want string }{
 		{"", "\t\"a/b\"", "\t\"a/b\"|\t\"a/d\"", "\t\"a/b\"|\tx \"a/c\"", "SL121", "\t\"a/d\"|\tx \"a/c\""},
+		{"", "- b", "- b|- z", "- b|- a", "SL122", "- z|- a"},
+		{"", "", "- b", "- a", "SL122", "- b|- a"},
+		{"sub/.gitignore", "/bin", "/bin|/out", "/bin|/dist", "SL122", "/dist|/out"},
 	} {
 		if r, s := settle(t, c.name, c.base, c.ours, c.theirs); r != c.rule || s != c.want {
 			t.Errorf("%+v: %s %q", c, r, s)
 		}
 	}
+	not(t, "SL122", "", "a: 1,", "a: 2,")
+	not(t, "SL122", "a: 1,", "a: 2,|b: 1,", "c: 1,")
+	not(t, "SL122", "/bin", "/bin|/out", "/bin|/dist")
 }
