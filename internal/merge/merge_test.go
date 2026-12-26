@@ -126,3 +126,46 @@ func TestNear(t *testing.T) {
 		t.Error("conflicts beside each other")
 	}
 }
+
+func TestParse(t *testing.T) {
+	for _, style := range Styles {
+		m := three("1|2|3|4|5|6|7|8", "1|o|3|4|5|6|7|O", "1|t|3|4|5|6|7|T")
+		f := Format{Style: style, Base: "base", Ours: "HEAD", Theirs: "topic/x"}
+		file, _ := m.Write(f, nil)
+		back, names, err := Parse(file, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		whole(t, &Merge{Base: back.Base, Ours: back.Ours, Theirs: back.Theirs, Chunks: back.Chunks})
+		if names.Ours != "HEAD" || names.Theirs != "topic/x" || (names.Base == "base") == (style == Plain) || len(back.Conflicts()) != 2 {
+			t.Errorf("%s: %+v %+v", style, names, back.Chunks)
+		}
+		if !slices.Equal(back.Ours.Lines, m.Ours.Lines) || !slices.Equal(back.Theirs.Lines, m.Theirs.Lines) || style != Plain && !slices.Equal(back.Base.Lines, m.Base.Lines) {
+			t.Errorf("%s: %+v", style, back)
+		}
+		if again, _ := back.Write(f, nil); again.String() != file.String() {
+			t.Errorf("%s: %q", style, again.String())
+		}
+	}
+	nested := "<<<<<<< o\na\n||||||| b\n<<<<<<<<< x\n1\n=========\n2\n>>>>>>>>> y\n=======\nc\n>>>>>>> t\n"
+	if m, _, err := Parse(text.Of(nested), 0); err != nil || len(m.Base.Lines) != 5 {
+		t.Error("a conflict in the base", err)
+	}
+}
+
+func TestParseMistakes(t *testing.T) {
+	for src, want := range map[string]string{
+		"a\n<<<<<<< x\nb\n":                      "line 2: this conflict is never closed",
+		"<<<<<<< x\n<<<<<<< y\n":                 "line 2: a conflict starts inside of the one of line 1",
+		"<<<<<<< x\na\n>>>>>>> y\n":              "line 1: this conflict has no line of =======",
+		"<<<<<<< x\n=======\n<<<<<<< z\n=======": "never closed",
+	} {
+		if _, _, err := Parse(text.Of(src), 0); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v", src, err)
+		}
+	}
+	m, _, err := Parse(text.Of("Title\n=======\n>>>>>>>> quote\n"), 0)
+	if err != nil || len(m.Conflicts()) != 0 || !Marked("<<<<<<< x") || Marked("<<<<<<<< x") || Marked("=======") {
+		t.Error("lines that are no markers", err)
+	}
+}
