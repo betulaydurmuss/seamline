@@ -65,3 +65,9 @@ func TestGone(t *testing.T) {
 	finds(t, "x", "run(count)\n1\n2\n3\n", "run(total)\n1\n2\n3\n", "run(count)\n1\n2\n3\nprint(count)\n", "", "SL304 5 theirs uses count here, which ours took out")
 	finds(t, "x", "run(count)\n1\n2\n3\n", "run(count)\n1\n2\n3\nprint(count)\n", "run()\n1\n2\n3\n", "", "SL304 5 ours uses count")
 }
+
+func TestBroken(t *testing.T) {
+	finds(t, "a.json", "{\n\"a\": 1\n}\n", "{\n\"a\": 1,\n\"b\": 1\n}\n", "{\n\"a\": 1,\n\"c\": 1\n}\n", "{\n\"a\": 1,\n\"b\": 1\n\"c\": 1\n}\n", "SL305 4 both sides can be read")
+	finds(t, "a.go", "package a\n", "package a\nvar x = 1\n", "package a\nvar y = 1\n", "package a\nvar x = \nvar y = 1\n", "SL305 3")
+	finds(t, "a.json", "{\n", "{\n", "{\n1\n", "")
+}
