@@ -163,3 +163,30 @@ func TestTreeCommand(t *testing.T) {
 func TestRulesCommand(t *testing.T) {
 	try(t, []use{{"rules", 0, "SL101  sure"}, {"rules -format json", 0, `"id": "SL306"`}, {"rules x", 1, "no arguments"}})
 }
+
+func TestOpenSession(t *testing.T) {
+	place(t, map[string]string{"base": size["base"], "ours": size["ours"], "theirs": size["theirs"], "marked": "<<<<<<< HEAD\na\n=======\nb\n>>>>>>> topic\n", "d/x": "1\n"})
+	for _, c := range []struct{ args, out, want string }{
+		{"", "", "tailor shop"},
+		{"marked", "", "marked"},
+		{"ours base theirs", "out", "ours"},
+		{"d d d", "", "d"},
+		{"base", "", "! has no conflicts"},
+		{"d d d", "out", "! three files"},
+		{"marked", "out", "! three files"},
+		{"ours base", "", "! give one file"},
+	} {
+		s, err := openSession(strings.Fields(c.args), "", c.out, "")
+		if want, bad := strings.CutPrefix(c.want, "! "); bad {
+			if err == nil || !strings.Contains(err.Error(), want) {
+				t.Errorf("%+v: %v", c, err)
+			}
+		} else if err != nil || s.Title != c.want {
+			t.Errorf("%+v: %v", c, err)
+		}
+	}
+	s, _ := openSession([]string{"marked"}, "", "", "")
+	if s.Names.Ours != "HEAD" || s.Names.Theirs != "topic" || s.Names.Base != "base" {
+		t.Error(s.Names)
+	}
+}
