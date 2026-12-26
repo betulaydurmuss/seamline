@@ -105,3 +105,7 @@ func TestTreeCommand(t *testing.T) {
 	holds(t, "all/size", "a\nw = 2\nh = 2\n")
 	holds(t, "all/new/x", "1\n")
 }
+
+func TestRulesCommand(t *testing.T) {
+	try(t, []use{{"rules", 0, "SL101  sure"}, {"rules -format json", 0, `"id": "SL306"`}, {"rules x", 1, "no arguments"}})
+}

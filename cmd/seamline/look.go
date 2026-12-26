@@ -15,6 +15,7 @@ func init() {
 	register(command{"diff", "compare two files", diffCmd})
 	register(command{"check", "look for what a merge broke without a conflict", checkCmd})
 	register(command{"tree", "merge two versions of a directory", treeCmd})
+	register(command{"rules", "list the rules and the checks", rulesCmd})
 }
 
 func diffCmd(args []string, stdout, stderr io.Writer) error {
@@ -126,4 +127,16 @@ func readTrees(dirs []string, algorithm string) ([]tree.Item, error) {
 		}
 	}
 	return tree.Merge(t[1], t[0], t[2], algorithm), nil
+}
+
+func rulesCmd(args []string, stdout, stderr io.Writer) error {
+	fs := newFlags("rules", stderr, "")
+	format := fs.format()
+	if err := fs.read(args); err != nil {
+		return err
+	}
+	if err := fs.want(0, "no arguments"); err != nil {
+		return err
+	}
+	return report.Rules(stdout, *format)
 }
