@@ -9,12 +9,13 @@ import (
 
 // Algorithms.
 const (
-	Myers    = "myers"
-	Patience = "patience"
+	Myers     = "myers"
+	Patience  = "patience"
+	Histogram = "histogram"
 )
 
 // Algorithms lists them; the first one is used unless another is asked for.
-var Algorithms = []string{Patience, Myers}
+var Algorithms = []string{Histogram, Patience, Myers}
 
 // CheckAlgorithm reports an algorithm there is not.
 func CheckAlgorithm(name string) error {
@@ -80,7 +81,7 @@ func compare(p *pair, algorithm string) []Edit {
 	case Patience:
 		p.patience(whole, 0)
 	default:
-		p.myers(whole)
+		p.histogram(whole, 0)
 	}
 	return p.edits()
 }

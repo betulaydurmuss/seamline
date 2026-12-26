@@ -72,18 +72,19 @@ func TestAnchors(t *testing.T) {
 	for range 2000 {
 		a, b := noise(r, 30, 12), noise(r, 30, 12)
 		apply(t, a, b, Lines(a, b, Options{Algorithm: Patience}))
+		apply(t, a, b, Lines(a, b, Options{Algorithm: Histogram}))
 	}
 	// The braces are everywhere; the names are not.
 	a := lines("f {|one|}|g {|two|}")
 	b := lines("h {|new|}|g {|two|}|f {|one|}")
-	for _, name := range []string{Patience} {
+	for _, name := range []string{Patience, Histogram} {
 		edits := Lines(a, b, Options{Algorithm: name})
 		apply(t, a, b, edits)
 		if len(edits) != 2 {
 			t.Errorf("%s: %v", name, edits)
 		}
 	}
-	if CheckAlgorithm("patience") != nil || CheckAlgorithm("x") == nil {
+	if CheckAlgorithm("histogram") != nil || CheckAlgorithm("x") == nil {
 		t.Error("names of algorithms")
 	}
 }
