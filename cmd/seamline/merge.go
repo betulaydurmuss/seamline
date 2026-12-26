@@ -16,6 +16,7 @@ import (
 func init() {
 	register(command{"merge", "merge two versions of a file", mergeCmd})
 	register(command{"fix", "settle conflicts in a file that has markers", fixCmd})
+	register(command{"driver", "merge for git, which calls it (see setup)", driverCmd})
 }
 
 // styles adds the flags for how conflicts are written.
@@ -141,6 +142,40 @@ func fixCmd(args []string, stdout, stderr io.Writer) error {
 	}
 	if err := report.Merge(stderr, *format, report.Tell(name, m, answers)); err != nil {
 		return err
+	}
+	return left(open)
+}
+
+// driverCmd is called by git with the files %A, %O and %B. The result has
+// to go to the first one.
+func driverCmd(args []string, _, stderr io.Writer) error {
+	fs := newFlags("driver", stderr, "OURS BASE THEIRS")
+	name := fs.String("name", "", "path of the file in the repository")
+	style, algorithm, level := fs.styles(), fs.algorithm(), fs.auto(resolve.Sure)
+	if err := fs.read(args); err != nil {
+		return err
+	}
+	if err := fs.want(3, "three files: ours, base and theirs"); err != nil {
+		return err
+	}
+	t, err := readTexts(fs.args...)
+	if err != nil {
+		return err
+	}
+	m := merge.Three(t[1], t[0], t[2], *algorithm)
+	answers := resolve.Solve(m, *name, *level)
+	result, open := m.Write(*style, resolve.Decide(answers))
+	if err := writeFile(fs.args[0], result.String()); err != nil {
+		return err
+	}
+	r := report.Tell(*name, m, answers)
+	for _, s := range r.Settled {
+		if !s.Open {
+			fmt.Fprintf(stderr, "seamline: %s:%d: %s %s\n", *name, s.Line, s.Rule, s.Title)
+		}
+	}
+	for _, f := range r.Findings {
+		fmt.Fprintf(stderr, "seamline: %s:%d: %s %s\n", *name, f.Line, f.Rule, f.Text)
 	}
 	return left(open)
 }

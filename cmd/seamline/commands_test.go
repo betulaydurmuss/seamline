@@ -68,6 +68,13 @@ func TestFixCommand(t *testing.T) {
 	}
 }
 
+func TestDriverCommand(t *testing.T) {
+	place(t, size)
+	try(t, []use{{"driver -name dir/f -auto likely ours base theirs", 0, "seamline: dir/f:2: SL112 The changes"}})
+	holds(t, "ours", "a\nw = 2\nh = 2\n")
+	try(t, []use{{"driver ours base", 1, "give three files"}, {"setup", 0, "merge.seamline.driver"}})
+}
+
 func TestDiffCommand(t *testing.T) {
 	place(t, size)
 	try(t, []use{

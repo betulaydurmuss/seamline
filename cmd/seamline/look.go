@@ -16,6 +16,7 @@ func init() {
 	register(command{"check", "look for what a merge broke without a conflict", checkCmd})
 	register(command{"tree", "merge two versions of a directory", treeCmd})
 	register(command{"rules", "list the rules and the checks", rulesCmd})
+	register(command{"setup", "print how git is told to use seamline", setupCmd})
 }
 
 func diffCmd(args []string, stdout, stderr io.Writer) error {
@@ -139,4 +140,26 @@ func rulesCmd(args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	return report.Rules(stdout, *format)
+}
+
+const setup = `# Let git merge with seamline. Conflicts that a rule settles for sure do not
+# come up any more; everything else looks as before.
+git config --global merge.seamline.name "seamline"
+git config --global merge.seamline.driver "seamline driver -name %P -width %L -names %X,%S,%Y %A %O %B"
+
+# Then choose the files, in .gitattributes of a repository or in
+# ~/.config/git/attributes for all of them:
+*  merge=seamline
+
+# Work on conflicts that are left, in the repository:
+seamline serve -repo .
+`
+
+func setupCmd(args []string, stdout, stderr io.Writer) error {
+	fs := newFlags("setup", stderr, "")
+	if err := fs.read(args); err != nil {
+		return err
+	}
+	_, err := io.WriteString(stdout, setup)
+	return err
 }
