@@ -210,6 +210,16 @@ func TestUnified(t *testing.T) {
 	}
 }
 
+func FuzzLines(f *testing.F) {
+	f.Add("a\nb\na", "b\na\nc\n\nb")
+	f.Fuzz(func(t *testing.T, x, y string) {
+		a, b := strings.Split(x, "\n"), strings.Split(y, "\n")
+		for _, name := range Algorithms {
+			apply(t, a, b, Lines(a, b, Options{Algorithm: name}))
+		}
+	})
+}
+
 func TestSide(t *testing.T) {
 	a, b := lines("1|2|3|f(a)|5|6|7"), lines("1|2|3|f(b)|new|5|6|7")
 	var got []string
