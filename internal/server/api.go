@@ -1,0 +1,78 @@
+package server
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+
+	"github.com/betulaydurmuss/seamline/internal/check"
+	"github.com/betulaydurmuss/seamline/internal/diff"
+	"github.com/betulaydurmuss/seamline/internal/resolve"
+	"github.com/betulaydurmuss/seamline/internal/session"
+)
+
+const maxBody = 4 << 20
+
+// body reads the body of a request.
+func body(w http.ResponseWriter, r *http.Request, v any) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(v); err != nil {
+		code := http.StatusBadRequest
+		if tooLarge := new(http.MaxBytesError); errors.As(err, &tooLarge) {
+			code = http.StatusRequestEntityTooLarge
+		}
+		writeError(w, code, "the request cannot be read")
+		return false
+	}
+	return true
+}
+
+// answer writes a value, or what went wrong.
+func answer(w http.ResponseWriter, v any, err error) {
+	switch {
+	case errors.Is(err, session.ErrNoFile):
+		writeError(w, http.StatusNotFound, err.Error())
+	case err != nil:
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+	default:
+		writeJSON(w, http.StatusOK, v)
+	}
+}
+
+func (s *Server) meta(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"version": s.opt.Version, "rules": resolve.Rules(), "checks": check.Notes(), "algorithms": diff.Algorithms})
+}
+
+func (s *Server) session(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, s.opt.Session.Overview())
+}
+
+func (s *Server) file(w http.ResponseWriter, r *http.Request) {
+	v, err := s.opt.Session.View(r.URL.Query().Get("path"))
+	answer(w, v, err)
+}
+
+func (s *Server) result(w http.ResponseWriter, r *http.Request) {
+	t, open, err := s.opt.Session.Result(r.URL.Query().Get("path"))
+	answer(w, map[string]any{"lines": append([]string{}, t.Lines...), "text": t.String(), "open": open}, err)
+}
+
+func (s *Server) log(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, s.opt.Session.Log())
+}
+
+func (s *Server) pick(w http.ResponseWriter, r *http.Request) {
+	var q struct {
+		Path  string `json:"path"`
+		Chunk int    `json:"chunk"`
+		session.Pick
+	}
+	if !body(w, r, &q) {
+		return
+	}
+	if err := s.opt.Session.Pick(q.Path, q.Chunk, q.Pick); err != nil {
+		answer(w, nil, err)
+		return
+	}
+	v, err := s.opt.Session.View(q.Path)
+	answer(w, v, err)
+}
