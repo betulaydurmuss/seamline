@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/betulaydurmuss/seamline/internal/diff"
+	"github.com/betulaydurmuss/seamline/internal/merge"
+	"github.com/betulaydurmuss/seamline/internal/resolve"
 	"github.com/betulaydurmuss/seamline/internal/text"
 )
 
@@ -38,4 +40,18 @@ func TestDiff(t *testing.T) {
 	if CheckDiffFormat(Beside) != nil || CheckDiffFormat(Table) == nil {
 		t.Error("the formats of a comparison")
 	}
+}
+
+func TestMerge(t *testing.T) {
+	m := merge.Three(text.Of("w = 1\nh = 1\nc\nx\n"), text.Of("w = 2\nh = 1\nc\n"), text.Of("w = 1\nh = 2\nc\ny\n"), "")
+	r := Tell("f", m, resolve.Solve(m, "f", resolve.Likely))
+	write := func(w io.Writer, f string) error { return Merge(w, f, r) }
+	has(t, Table, write, "Changed: conflict 2. Conflicts left: 1.", "1     SL112  The changes are beside each other", "Ours removed these lines")
+	has(t, Markdown, write, "## f", "| 1 | SL112 |")
+	has(t, JSON, write, `"open": 1`, `"level": "likely"`)
+	r = Tell("f", m, nil)
+	has(t, Table, write, "1     open   Both sides changed this  SL112 (likely)")
+	same := merge.Three(text.Of("a"), text.Of("a"), text.Of("a"), "")
+	r = Tell("g", same, nil)
+	has(t, Table, write, "Changed: nothing.")
 }
