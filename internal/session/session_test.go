@@ -183,3 +183,21 @@ func TestSaveWhole(t *testing.T) {
 		t.Error("theirs has no such file", err)
 	}
 }
+
+func TestView(t *testing.T) {
+	s := start()
+	v, err := s.View("a.txt")
+	if err != nil || v.Open != 1 || v.Seam != "ct" || len(v.Chunks) != 4 || v.Chunks[1].Result != nil || v.Chunks[3].Result[0] != "4" || len(v.Chunks[1].Marks.Ours) != 1 || !v.Chunks[1].Marks.Ours[0][0].Changed || v.End != "LF" {
+		t.Errorf("%+v %v", v, err)
+	}
+	_ = s.Pick("a.txt", 1, Pick{Take: Ours})
+	if v, _ = s.View("a.txt"); v.Seam != "dt" || v.Chunks[1].Pick.Take != Ours || !s.Overview().Undo {
+		t.Errorf("%+v", v)
+	}
+	if v, _ = s.View("b.bin"); !v.Whole || !v.Versions[Theirs].Gone || v.Versions[Ours].Size != 2 || v.Seam != "c" {
+		t.Errorf("%+v", v)
+	}
+	if _, err := s.View("none"); !errors.Is(err, ErrNoFile) {
+		t.Error(err)
+	}
+}
